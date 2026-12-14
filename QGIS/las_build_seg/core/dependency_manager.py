@@ -1,3 +1,5 @@
+# Adapted from the QGIS plugin "AI Segmentation" by TerraLab
+# (https://github.com/TerraLabAI/QGIS_AI-Segmentation), GNU General Public License v2.
 import subprocess
 import sys
 import os

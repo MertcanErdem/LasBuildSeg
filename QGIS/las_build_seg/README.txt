@@ -1,10 +1,10 @@
 Plugin Builder Results
 
 Your plugin LasBuildSeg was created in:
-    C:\Users\merte\AppData\Roaming\QGIS\QGIS3\profiles\default\python\plugins\las_build_seg
+    %APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\las_build_seg
 
 Your QGIS plugin directory is located at:
-    C:/Users/merte/AppData/Roaming/QGIS/QGIS3/profiles/default/python/plugins
+    %APPDATA%/QGIS/QGIS3/profiles/default/python/plugins
 
 What's Next:
 

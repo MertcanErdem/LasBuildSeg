@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[purdue raw] 26118 elements, 15179 vertices; 389 outer and 4093 wall edges; DTM covers 100.0 % of the elements; flow area 157608 m2, blocked 18792 m2
+Setting omp_num_threads to 1
+[purdue raw] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[purdue raw] t =   10 min  steps     4282  stored    1128.7 m3  deepest 0.49 m  wall 1.7 min
+[purdue raw] t =   20 min  steps    11971  stored    1444.5 m3  deepest 0.55 m  wall 4.4 min
+[purdue raw] t =   30 min  steps    20399  stored    1512.4 m3  deepest 0.56 m  wall 7.8 min
+[purdue raw] t =   40 min  steps    28945  stored    1533.0 m3  deepest 0.56 m  wall 10.8 min
+[purdue raw] t =   50 min  steps    37572  stored    1540.4 m3  deepest 0.56 m  wall 14.0 min
+[purdue raw] t =   60 min  steps    46218  stored    1543.6 m3  deepest 0.56 m  wall 17.5 min
+[purdue raw] t =   70 min  steps    53636  stored     684.2 m3  deepest 0.51 m  wall 20.4 min
+{"site": "purdue", "set": "raw", "n_elements": 26118, "n_vertices": 15179, "steps": 56813, "element_updates": 1483841934, "mean_dt_s": 0.07920722369880133, "wall_s": 1295.2384162000017, "threads": 1, "flow_area_m2": 157607.98002905797, "blocked_area_m2": 18792.019970938905, "rain_m3": 9456.478801743478, "stored_end_m3": 543.156966591679, "stored_max_m3": 1543.6115101136993, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32616, "origin": [507800.0, 4475260.0], "outer": "open", "sigma_m": 2.5, "r_min_m": 0.0542262026345195, "area_scale": 1.0}

@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[raw] 36816 elements, 21711 vertices; 383 open and 6335 wall edges; DTM covers 100.0 % of the elements; flow area 175708 m2, blocked 9180 m2
+Setting omp_num_threads to 1
+[raw] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[raw] t =   10 min  steps     8512  stored    1662.4 m3  deepest 0.69 m  wall 3.9 min
+[raw] t =   20 min  steps    18942  stored    3109.6 m3  deepest 1.02 m  wall 8.8 min
+[raw] t =   30 min  steps    29372  stored    4090.0 m3  deepest 1.38 m  wall 13.6 min
+[raw] t =   40 min  steps    39802  stored    4705.2 m3  deepest 1.38 m  wall 18.4 min
+[raw] t =   50 min  steps    50232  stored    5048.3 m3  deepest 1.38 m  wall 23.2 min
+[raw] t =   60 min  steps    60662  stored    5237.6 m3  deepest 1.38 m  wall 27.1 min
+[raw] t =   70 min  steps    69948  stored    3852.4 m3  deepest 1.31 m  wall 30.5 min
+{"set": "raw", "n_elements": 36816, "n_vertices": 21711, "steps": 74203, "element_updates": 2731857648, "mean_dt_s": 0.060644448337668286, "wall_s": 1923.4995909999998, "threads": 1, "flow_area_m2": 175707.65848199517, "blocked_area_m2": 9179.855500018759, "rain_m3": 10542.45950891971, "stored_end_m3": 3352.5192469790945, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32615, "origin": [760905.7386460187, 4233935.81164098]}

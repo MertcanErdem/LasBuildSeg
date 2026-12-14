@@ -8,7 +8,7 @@
 
 """
 
-__author__ = 'merterdemcan@hotmail.com'
+__author__ = 'Mertcan ERDEM'
 __date__ = '2026-06-13'
 __copyright__ = 'Copyright 2026, Mertcan Erdem/Berk Anbaroğlu'
 

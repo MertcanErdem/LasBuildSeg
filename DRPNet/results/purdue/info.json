@@ -1,0 +1,50 @@
+{
+ "site": "purdue",
+ "n_extracted": 1444,
+ "n_reference": 2219,
+ "n_matched": 1324,
+ "utm_epsg": 32616,
+ "drpnet_fallbacks": {
+  "full": 0,
+  "network_only": 0,
+  "optimisation_only": 0,
+  "original_settings": 0,
+  "proxy_tuned": 0,
+  "no_safeguard": 0,
+  "no_cap": 0,
+  "no_refit": 0,
+  "safeguard_0.5": 0,
+  "safeguard_2": 0
+ },
+ "safeguard_steps": {
+  "no_cap": {
+   "0": 1248,
+   "1": 75,
+   "-1": 100,
+   "2": 21
+  },
+  "no_refit": {
+   "0": 1318,
+   "1": 10,
+   "-1": 101,
+   "2": 15
+  },
+  "safeguard_0.5": {
+   "0": 888,
+   "1": 120,
+   "-1": 352,
+   "2": 84
+  },
+  "safeguard_2": {
+   "0": 1413,
+   "-1": 30,
+   "2": 1
+  },
+  "full": {
+   "0": 1318,
+   "1": 10,
+   "-1": 101,
+   "2": 15
+  }
+ }
+}

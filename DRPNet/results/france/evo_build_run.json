@@ -1,0 +1,12 @@
+{
+ "config": {
+  "init": "ms",
+  "norm": "perimeter",
+  "gamma": 3.0,
+  "px": 0.3
+ },
+ "grid": 1.0,
+ "seconds": 10948.940747737885,
+ "workers": 4,
+ "median_ms_per_polygon": 189945.34229999408
+}

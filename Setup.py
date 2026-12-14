@@ -42,21 +42,28 @@ EXTRAS_REQUIRE = {
         "alphashape",
         "matplotlib",                # only needed for show_plot=True
     ],
+    # Outline regularisation with DRP-Net (LasBuildSeg.drpnet). The CPU build of
+    # PyTorch is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu
+    "drpnet": [
+        "torch>=2.0",
+        "requests>=2.28",
+    ],
 }
 
 setup(
   name='LasBuildSeg',
-  version='0.2.0',
-  description='Building Footrprint Extraction from Aerial LiDAR data',
+  version='0.3.0',
+  description='Building Footprint Extraction from Aerial LiDAR data',
   long_description=long_description,
   long_description_content_type='text/markdown',
-  url='',
-  author='MertcanErdem',
+  url='https://github.com/MertcanErdem/LasBuildSeg',
+  author='Mertcan ERDEM',
   author_email='merak908@gmail.com',
   license='GNU General Public License v2.0',
   classifiers=classifiers,
   keywords=['Building', 'Lidar'],
   packages=["LasBuildSeg"],
+  package_data={"LasBuildSeg": ["weights/*.pth", "weights/*.json"]},
   install_requires=INSTALL_REQUIRES,
   extras_require=EXTRAS_REQUIRE,
 )

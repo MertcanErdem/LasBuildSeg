@@ -1,0 +1,21 @@
+site,method,k_cells,tolerance_m,seconds,n_input,n_output,status,file,arcgis
+hicksdome,RECOMMENDED,2.0,0.6096,0.13,59,59,ok,hicksdome__RECOMMENDED__k2.shp,buildingregulariser 0.3.0
+hicksdome,RECOMMENDED,2.5,0.762,0.11,59,59,ok,hicksdome__RECOMMENDED__k2p5.shp,buildingregulariser 0.3.0
+hicksdome,RECOMMENDED,3.0,0.9144,0.1,59,59,ok,hicksdome__RECOMMENDED__k3.shp,buildingregulariser 0.3.0
+hicksdome,ALLDEFAULT,1.6404,0.5,0.12,59,59,ok,hicksdome__ALLDEFAULT__k1p6404.shp,buildingregulariser 0.3.0
+hicksdome,RIGHTANGLES,2.5,0.762,0.08,59,59,ok,hicksdome__RIGHTANGLES__k2p5.shp,buildingregulariser 0.3.0
+england,RECOMMENDED,2.0,4.0,6.45,3934,3934,ok,england__RECOMMENDED__k2.shp,buildingregulariser 0.3.0
+england,RECOMMENDED,2.5,5.0,6.09,3934,3934,ok,england__RECOMMENDED__k2p5.shp,buildingregulariser 0.3.0
+england,RECOMMENDED,3.0,6.0,5.72,3934,3934,ok,england__RECOMMENDED__k3.shp,buildingregulariser 0.3.0
+england,ALLDEFAULT,0.25,0.5,20.32,3934,3934,ok,england__ALLDEFAULT__k0p25.shp,buildingregulariser 0.3.0
+england,RIGHTANGLES,2.5,5.0,5.69,3934,3934,ok,england__RIGHTANGLES__k2p5.shp,buildingregulariser 0.3.0
+france,RECOMMENDED,2.0,2.0,0.27,52,52,ok,france__RECOMMENDED__k2.shp,buildingregulariser 0.3.0
+france,RECOMMENDED,2.5,2.5,0.23,52,52,ok,france__RECOMMENDED__k2p5.shp,buildingregulariser 0.3.0
+france,RECOMMENDED,3.0,3.0,0.23,52,52,ok,france__RECOMMENDED__k3.shp,buildingregulariser 0.3.0
+france,ALLDEFAULT,0.5,0.5,0.57,52,52,ok,france__ALLDEFAULT__k0p5.shp,buildingregulariser 0.3.0
+france,RIGHTANGLES,2.5,2.5,0.21,52,52,ok,france__RIGHTANGLES__k2p5.shp,buildingregulariser 0.3.0
+purdue,RECOMMENDED,2.0,1.8288,2.82,1444,1444,ok,purdue__RECOMMENDED__k2.shp,buildingregulariser 0.3.0
+purdue,RECOMMENDED,2.5,2.286,2.54,1444,1444,ok,purdue__RECOMMENDED__k2p5.shp,buildingregulariser 0.3.0
+purdue,RECOMMENDED,3.0,2.7432,2.3,1444,1444,ok,purdue__RECOMMENDED__k3.shp,buildingregulariser 0.3.0
+purdue,ALLDEFAULT,0.5468,0.5,6.17,1444,1444,ok,purdue__ALLDEFAULT__k0p5468.shp,buildingregulariser 0.3.0
+purdue,RIGHTANGLES,2.5,2.286,2.46,1444,1444,ok,purdue__RIGHTANGLES__k2p5.shp,buildingregulariser 0.3.0

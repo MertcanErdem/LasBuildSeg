@@ -1,0 +1,104 @@
+{
+ "noise_0.0": {
+  "n_pairs": 300,
+  "raw": {
+   "iou": 0.9380417604361673,
+   "polis_m": 0.3610630889470861,
+   "hd_m": 0.6512157719634724,
+   "orient": 21.65071672561377,
+   "n_verts": 46.0
+  },
+  "original settings": {
+   "iou": 0.9533237397581755,
+   "polis_m": 0.23484502892632855,
+   "hd_m": 0.49011103423558394,
+   "orient": 1.2323719400100184,
+   "n_verts": 5.0,
+   "consolidate_corners": false,
+   "fidelity_cells": null,
+   "orientation": "edges",
+   "judge_kept_part": false,
+   "fallbacks": 0
+  },
+  "corner consolidation": {
+   "iou": 0.9576486299655864,
+   "polis_m": 0.20278897719968356,
+   "hd_m": 0.4041020495987012,
+   "orient": 0.9664901217917361,
+   "n_verts": 4.0,
+   "fidelity_cells": null,
+   "orientation": "edges",
+   "judge_kept_part": false,
+   "fallbacks": 0
+  },
+  "safeguard, before fixes": {
+   "iou": 0.9576486299655864,
+   "polis_m": 0.20278897719968356,
+   "hd_m": 0.4041020495987012,
+   "orient": 0.9664901217917361,
+   "n_verts": 4.0,
+   "orientation": "edges",
+   "judge_kept_part": false,
+   "fallbacks": 0
+  },
+  "safeguard, with fixes": {
+   "iou": 0.9593736650206091,
+   "polis_m": 0.1819013014307933,
+   "hd_m": 0.36541256315483067,
+   "orient": 0.5835233045873345,
+   "n_verts": 4.0,
+   "fallbacks": 0
+  }
+ },
+ "noise_0.3": {
+  "n_pairs": 300,
+  "raw": {
+   "iou": 0.8554858165654544,
+   "polis_m": 0.5487583286880942,
+   "hd_m": 1.5286404093607406,
+   "orient": 22.11634695013757,
+   "n_verts": 74.0
+  },
+  "original settings": {
+   "iou": 0.8030450398689553,
+   "polis_m": 0.9732047806299615,
+   "hd_m": 2.43652804885734,
+   "orient": 8.408062124965458,
+   "n_verts": 12.0,
+   "consolidate_corners": false,
+   "fidelity_cells": null,
+   "orientation": "edges",
+   "judge_kept_part": false,
+   "fallbacks": 0
+  },
+  "corner consolidation": {
+   "iou": 0.8893205304572238,
+   "polis_m": 0.5945812106145899,
+   "hd_m": 1.4548624513509782,
+   "orient": 4.351281133776745,
+   "n_verts": 6.0,
+   "fidelity_cells": null,
+   "orientation": "edges",
+   "judge_kept_part": false,
+   "fallbacks": 0
+  },
+  "safeguard, before fixes": {
+   "iou": 0.8893205304572238,
+   "polis_m": 0.5945812106145899,
+   "hd_m": 1.4548624513509782,
+   "orient": 4.351281133776745,
+   "n_verts": 6.0,
+   "orientation": "edges",
+   "judge_kept_part": false,
+   "fallbacks": 0
+  },
+  "safeguard, with fixes": {
+   "iou": 0.9195764873386172,
+   "polis_m": 0.39187501367947086,
+   "hd_m": 1.3343339423840794,
+   "orient": 1.8146463215999407,
+   "n_verts": 5.0,
+   "fallbacks": 0
+  }
+ }
+}

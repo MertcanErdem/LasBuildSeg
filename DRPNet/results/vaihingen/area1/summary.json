@@ -1,0 +1,24 @@
+{
+ "area": 1,
+ "points": 539697,
+ "density_m2": 8.778060726124274,
+ "csf": {
+  "cloth_resolution": 1.0,
+  "rigidness": 3,
+  "class_threshold": 0.1
+ },
+ "height_threshold": 2.831961822509766,
+ "tri_threshold": 3.674417495727539,
+ "alpha": 0.7,
+ "kernel": 7,
+ "grid_m": 1.0,
+ "n_extracted": 21,
+ "n_reference": 39,
+ "iou": 0.6636910568036266,
+ "precision": 0.902880635499007,
+ "recall": 0.7147150426885396,
+ "seconds": 8.783180236816406,
+ "setting": "best mean IoU over the three areas in the sweep",
+ "sweep_mean_iou": 0.3585038478464826,
+ "sweep_max_iou": 0.6812357383444588
+}

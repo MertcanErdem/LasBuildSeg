@@ -1,9 +1,9 @@
-# LasBuildSeg  Building Footprint Extraction from LiDAR
+# LasBuildSeg: Building Footprint Extraction from LiDAR
 
 This Python package extracts building footprints from airborne LiDAR point clouds.
 
 **As of v0.2.1 the workflow is adaptive:** instead of fixed thresholds, the key
-parameters are estimated from the data itself  the CSF cloth settings from point
+parameters are estimated from the data itself: the CSF cloth settings from point
 density and terrain slope, and the building height / TRI thresholds from a coarse
 nDHM. The classic threshold-based functions are still included and unchanged.
 
@@ -16,11 +16,101 @@ to the `TestLaz` folder and run the script.
 
 >:white_check_mark: **If you are using this package for scientific research, please cite the paper** <a href=https://dl.acm.org/doi/10.1145/3589132.3625574>`<b>Reproducible Extraction of Building Footprints from Airborne LiDAR Data</b></a>
 
+## New in v0.3.0: DRP-Net, a learned building regulariser
+
+Outlines traced from a height model record every oblique wall as a staircase. **DRP-Net**
+(Dilated Residual Polygon Network) is an optional last stage that turns them into a few
+straight, mostly perpendicular walls:
+
+- it is trained only on OpenStreetMap footprints, so it needs no labelled LiDAR data;
+- it has 418 parameters and runs on a CPU (about 0.2-0.5 s per building);
+- a fidelity safeguard keeps each outline within one grid cell of the extracted boundary on
+  average, and keeps the extracted outline where that is not possible.
+
+```bash
+pip install "LasBuildSeg[drpnet]"
+python -m LasBuildSeg.drpnet buildings.geojson buildings_drpnet.geojson --grid 1.0
+```
+
+```python
+from LasBuildSeg.drpnet import regularize_footprints
+regularize_footprints("buildings.geojson", "buildings_drpnet.geojson", grid=1.0)
+```
+
+`--grid` is the cell size, in metres, of the height model the outlines were traced from.
+Any polygon file that GeoPandas reads is accepted. The output keeps the input attributes
+and adds `drpnet_kept_raw`. See [`DRPNet/docs/TUTORIAL.md`](DRPNet/docs/TUTORIAL.md) for a
+walk-through from a LAZ file to regularised footprints.
+
+## QGIS plugin
+
+The plugin is in [`QGIS/las_build_seg`](QGIS/las_build_seg). Copy that folder into your QGIS
+plugin folder (*Settings > User Profiles > Open Active Profile Folder*, then
+`python/plugins`) and enable *LasBuildSeg* in the plugin manager. On first use it installs its
+Python packages into its own environment (*Plugins > LasBuildSeg > Install Dependencies*).
+
+> **Update if you use an earlier version.** Plugin versions before 0.4.0 overwrite and delete the input
+> point cloud when its extension is in capitals (`TILE.LAZ`, `TILE.LAS`).
+
+**Input:** one LAS or LAZ file. **Output folder:**
+
+| File | Contents |
+|---|---|
+| `dsm.tif`, `dtm.tif`, `ndhm.tif` | surface, terrain and normalised height model, in the coordinates of the point cloud |
+| `buildings_filtered.geojson` | footprints (EPSG:3857) with area, squareness, width, ruggedness and height spread |
+| `buildings_drpnet.geojson` | footprints regularised by DRP-Net, if ticked; `drpnet_kept_raw` = 1 where the safeguard kept the extracted outline |
+| `buildings_filtered_debug_candidates.geojson` | all candidates before the area, shape and ruggedness checks |
+
+**Options:**
+
+| Option | Default | Effect |
+|---|---|---|
+| Coordinate system (EPSG) | from the point cloud | type the code only if the file has none; without one the layers stay in the file's coordinates |
+| Grid resolution g | 1.0 CRS unit | cell size of the rasters; finer is slower and keeps more detail |
+| Reuse DSM, DTM and nDHM | off | skips the rasters of an earlier run in the same output folder |
+| Preset | Mild | sets the five options below; Conservative gives fewer false positives, Aggressive fewer missed buildings |
+| Alpha-shape scale α | 0.20 | larger values keep narrow gaps open; must stay below √2/g, otherwise the plugin lowers it |
+| Opening kernel K | 3 cells | removes patches narrower than K cells |
+| Footprint area | 100 to 50 000 m² | measured in EPSG:3857, which enlarges areas away from the equator |
+| Min. squareness | 0.30 | area divided by the area of the bounding box |
+| Min. width | 3 m | removes thin slivers |
+| Regularise the footprints with DRP-Net | off | straight, mostly perpendicular walls; asks to install PyTorch (CPU build) and OpenCV on first use |
+| Safeguard limit κ | 1.0 cell | largest mean movement of an outline; 0 switches the safeguard off |
+
+The ground-filter settings and the height and ruggedness thresholds are derived from the point cloud.
+Expected result for the tile in `TestLaz/` with the defaults: 54 buildings in about 80 s.
+
+## Results
+
+Mean IoU over the parameter sweep of the manuscript (35 runs of LasBuildSeg, 32 of the open-source
+baseline of Song and Jung, 2024, per site; every run is in
+[`DRPNet/results/parameter_sweep.csv`](DRPNet/results/parameter_sweep.csv)):
+
+| Site | LasBuildSeg | Baseline | Best run, LasBuildSeg / baseline |
+|---|---|---|---|
+| Hicks Dome tile, USA | **0.756** ± 0.110 | 0.435 ± 0.126 | **0.841** / 0.564 |
+| City of London, UK | **0.518** ± 0.117 | 0.294 ± 0.080 | **0.645** / 0.428 |
+| Bussy-Saint-Georges, France | **0.884** ± 0.032 | 0.826 ± 0.078 | **0.910** / 0.895 |
+| Purdue campus, USA | **0.636** ± 0.041 | 0.512 ± 0.147 | 0.671 / **0.694** |
+
+The results of DRP-Net against ten other regularisers are in [`DRPNet/README.md`](DRPNet/README.md).
+The Hicks Dome tile is named after its USGS survey; it lies near Red Bud, Illinois.
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `LasBuildSeg/` | The Python library: extraction (`LasBuildSeg.py`) and DRP-Net (`drpnet.py`, `osmregulirizeai.py`, `weights/`) |
+| `QGIS/las_build_seg/` | The QGIS plugin, with DRP-Net in `drpnet_model/` |
+| `TestLaz/` | Example tile (Hicks Dome), its reference footprints and a test script |
+| `examples/` | Scene-adaptive extraction script and a plugin parity test |
+| `DRPNet/` | Everything behind the experiments of the paper: scripts, results, example footprints of the four test sites, tutorial. Start with [`DRPNet/README.md`](DRPNet/README.md) |
+
 ## Data
 This example includes a point cloud dataset provided by GISCUP 2022. If you don't have your own data to test, you can use this [dataset](https://sigspatial2022.sigspatial.org/giscup/download.html). The script also utilizes some functions from GISCUP 2022's [eval.py](https://sigspatial2022.sigspatial.org/giscup/submit.html).
 
 
-| ID| EPSG Code | Point Denstiy(pts/m$`^2`$) | Number of buildings | Min Area(m$`^2`$) | Max Area(m$`^2`$) |
+| ID| EPSG Code | Point density(pts/m$`^2`$) | Number of buildings | Min Area(m$`^2`$) | Max Area(m$`^2`$) |
 |---------|---------|---------|---------|---------|---------|
 | 0 | 6345| 5.69| 83| 6.61| 347.91 |
 | 4 | 6434| 5.38 | 55 | 8.58 | 340.69|
@@ -77,6 +167,9 @@ by the adaptive pipeline.
 | cloth-simulation-filter (`CSF`)  | >= 1.1.0 |
 | alphashape  | >= 1.3.1 |
 | matplotlib  | >= 3.5.0 |
+
+Optional, for DRP-Net (`pip install "LasBuildSeg[drpnet]"`): PyTorch >= 2.0 (the CPU build is
+enough) and requests.
 
 ## Usage
 
@@ -211,3 +304,9 @@ print("S2 Contour Detection with TRI IoU is ", round(tri_IOU, 2))
 
 <img width="1035" height="647" alt="iou_explainer" src="https://github.com/user-attachments/assets/acd257e7-09c3-445f-a970-c0b958b2a014" />
 
+## Third-party code
+
+The dependency installer of the QGIS plugin (`QGIS/las_build_seg/core/`) is adapted from the plugin
+[AI Segmentation](https://github.com/TerraLabAI/QGIS_AI-Segmentation) by TerraLab (GNU General Public
+License v2). Some files in `QGIS/las_build_seg/test/` and `help/` come from the QGIS Plugin Builder
+template and name their own authors.

@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[hicksdome reference_control] 26635 elements, 13951 vertices; 398 outer and 1049 wall edges; DTM covers 100.0 % of the elements; flow area 174493 m2, blocked 10544 m2
+Setting omp_num_threads to 1
+[hicksdome reference_control] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[hicksdome reference_control] t =   10 min  steps     4619  stored    1630.6 m3  deepest 0.39 m  wall 1.6 min
+[hicksdome reference_control] t =   20 min  steps    10881  stored    2660.8 m3  deepest 0.77 m  wall 4.0 min
+[hicksdome reference_control] t =   30 min  steps    17165  stored    2856.5 m3  deepest 0.83 m  wall 6.2 min
+[hicksdome reference_control] t =   40 min  steps    23445  stored    2895.2 m3  deepest 0.84 m  wall 8.7 min
+[hicksdome reference_control] t =   50 min  steps    29725  stored    2902.2 m3  deepest 0.84 m  wall 11.2 min
+[hicksdome reference_control] t =   60 min  steps    36005  stored    2903.0 m3  deepest 0.84 m  wall 13.9 min
+[hicksdome reference_control] t =   70 min  steps    40468  stored    1519.1 m3  deepest 0.73 m  wall 15.7 min
+{"site": "hicksdome", "set": "reference", "n_elements": 26635, "n_vertices": 13951, "steps": 42010, "element_updates": 1118936350, "mean_dt_s": 0.10711735301118781, "wall_s": 976.9822150999971, "threads": 1, "flow_area_m2": 174493.4073005672, "blocked_area_m2": 10544.332272867816, "rain_m3": 10469.604438034032, "stored_end_m3": 1152.2372837352173, "stored_max_m3": 2903.0440789586537, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32615, "origin": [760905.7386460187, 4233935.983002383], "outer": "open", "sigma_m": 2.5, "r_min_m": 0.09735366183369595, "area_scale": 0.95}

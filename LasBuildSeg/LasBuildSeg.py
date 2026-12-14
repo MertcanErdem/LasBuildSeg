@@ -12,9 +12,11 @@ from rasterio.mask import mask
 import rasterio.features
 from shapely.geometry import shape, mapping
 import json
+import math
+import warnings
 import geopandas as gpd
 
-def generate_dsm(las_file_path: str, input_epsg: int, interpolation_method: str):
+def generate_dsm(las_file_path: str, input_epsg: int, interpolation_method: str, output_path: str = "dsm.tif"):
     """
     Generate a Digital Surface Model (DSM) from a LAS file.
 
@@ -22,9 +24,10 @@ def generate_dsm(las_file_path: str, input_epsg: int, interpolation_method: str)
         las_file_path (str): Path to the LAS file.
         input_epsg (int): EPSG code of the input coordinate reference system (CRS).
         interpolation_method (str): Interpolation method to use.
+        output_path (str): Path to write the output DSM GeoTIFF file.
 
     Outputs:
-        dsm.tif the output DSM file.
+        The output DSM file written to output_path.
     """
     # Read the LAS file
     las_file = laspy.read(las_file_path)
@@ -51,28 +54,28 @@ def generate_dsm(las_file_path: str, input_epsg: int, interpolation_method: str)
     dsm = griddata((x, y), z, (grid_x, grid_y), method=interpolation_method)
 
     # Save the DSM to a GeoTIFF file using rasterio
-    with rasterio.open("dsm.tif", 'w', driver='GTiff', height=dsm.shape[0], width=dsm.shape[1], count=1, 
+    with rasterio.open(output_path, 'w', driver='GTiff', height=dsm.shape[0], width=dsm.shape[1], count=1, 
                        dtype=dsm.dtype, crs=input_crs, transform=rasterio.transform.Affine(resolution, 0, x_min, 0, resolution, y_min)) as dst:
         dst.write(dsm, 1)
     
-    print('Success in Creating DSM')
+    print(f'Success in Creating DSM at {output_path}')
 
 
 
 
-def generate_dtm(las_file_path, input_epsg, interpolation_method, ground_multiplier):
+def generate_dtm(las_file_path, input_epsg, interpolation_method, ground_multiplier, output_path='dtm.tif'):
     """
-    Generate a Digital Terrain Model (DTM) from LiDAR data (This is not a %100 accurate DSM but it enchances
-                                                            the resualts of the building extraction.)
+    Generate a Digital Terrain Model (DTM) from LiDAR data.
 
     Args:
         las_file_path (str): Path to the LAS file.
         input_epsg (int): EPSG code of the input coordinate reference system.
         interpolation_method (str): Interpolation method for non-ground points.
-        ground_multiplier (float): Multiplier for ground values in the DTM for contrast ecnheament.
+        ground_multiplier (float): Multiplier for ground values in the DTM for contrast enhancement.
+        output_path (str): Path to write the output DTM GeoTIFF file.
 
     Returns:
-        dtm.tif the output DSM file
+        The output DTM file path written to output_path.
     """
 
     # Load LiDAR data
@@ -119,8 +122,8 @@ def generate_dtm(las_file_path, input_epsg, interpolation_method, ground_multipl
     mesh_x, mesh_y = np.meshgrid(np.arange(min_x, max_x, resolution), np.arange(min_y, max_y, resolution))
 
     # Interpolate the z values of the ground points onto the mesh grid
-    ground_values = ground_tree.query(np.vstack((mesh_x.ravel(), mesh_y.ravel())).T)[0]
-    mesh_z = ground_values.reshape(mesh_x.shape)
+    distances, indices = ground_tree.query(np.vstack((mesh_x.ravel(), mesh_y.ravel())).T)
+    mesh_z = ground_points[indices, 2].reshape(mesh_x.shape)
 
     # Load the point cloud
     dtm_data = las_data
@@ -136,22 +139,24 @@ def generate_dtm(las_file_path, input_epsg, interpolation_method, ground_multipl
     dtm = ground_multiplier * mesh_z - non_ground_z
 
     # Write the output raster to a file
-    with rasterio.open('dtm.tif', 'w', **profile) as dst:
+    with rasterio.open(output_path, 'w', **profile) as dst:
         dst.write(dtm, 1)
-    print('Success in Creating DTM')
+    print(f'Success in Creating DTM at {output_path}')
 
 
 
-def generate_ndhm(dtm_file, dsm_file):
+def generate_ndhm(dtm_file, dsm_file, output_path='ndhm.tif', temp_path='ndhmtemp.tif'):
     """
     Generate the Normalized Digital Height Model (NDHM) by subtracting the Digital Terrain Model (DTM) from the Digital Surface Model (DSM).
 
     Args:
         dtm_file (str): Path to the DTM file.
         dsm_file (str): Path to the DSM file.
+        output_path (str): Path to the final output NDHM file (EPSG:3857).
+        temp_path (str): Path to the temporary intermediate NDHM file.
 
     Returns:
-       ndhm.tiff output NDHM file
+       The output NDHM file path written to output_path.
     """
 
     # Load DSM and DTM
@@ -168,14 +173,14 @@ def generate_ndhm(dtm_file, dsm_file):
     # Write NDHM to file
     ndhm_meta = dsm_meta.copy()
     ndhm_meta['dtype'] = 'float32'
-    with rasterio.open('ndhmtemp.tif', 'w', **ndhm_meta) as ndhm_dst:
+    with rasterio.open(temp_path, 'w', **ndhm_meta) as ndhm_dst:
         ndhm_dst.write(ndhm.astype(np.float32), 1)
 
     # Define the target CRS as EPSG:3857
     target_crs = 'EPSG:3857'
 
     # Open the input file
-    with rasterio.open('ndhmtemp.tif') as src:
+    with rasterio.open(temp_path) as src:
         # Get the metadata of the input file
         src_profile = src.profile.copy()
 
@@ -192,7 +197,7 @@ def generate_ndhm(dtm_file, dsm_file):
             'nodata': 0})
 
         # Create the output file
-        with rasterio.open('ndhm.tif', 'w', **src_profile) as dst:
+        with rasterio.open(output_path, 'w', **src_profile) as dst:
             # Reproject the input file to the target CRS
             reproject(
                 source=rasterio.band(src, 1),
@@ -204,7 +209,7 @@ def generate_ndhm(dtm_file, dsm_file):
                 resampling=Resampling.nearest,
                 dst_nodata=0)
 
-        print('Success in Creating NDHM')
+        print(f'Success in Creating NDHM at {output_path}')
 
 
 
@@ -225,15 +230,16 @@ def read_geotiff(filename):
     return img, profile
 
 
-def DSM_transform(dsm_file):
+def DSM_transform(dsm_file, output_path='dsm3857.tif'):
     """
     Transform the DSM to the target CRS (EPSG:3857).
 
     Args:
         dsm_file (str): Path to the DSM file.
+        output_path (str): Path to write the output coordinate-transformed DSM file.
 
     Returns:
-        dsm3857.tiff: This image is a corrdinate trasnformed DSM file
+        The output DSM file path written to output_path.
     """
     target_crs = 'EPSG:3857'
 
@@ -249,7 +255,7 @@ def DSM_transform(dsm_file):
             'height': dst_height,
             'nodata': 0})
 
-        with rasterio.open('dsm3857.tif', 'w', **src_profile) as dst:
+        with rasterio.open(output_path, 'w', **src_profile) as dst:
             reproject(
                 source=rasterio.band(src, 1),
                 destination=rasterio.band(dst, 1),
@@ -259,6 +265,7 @@ def DSM_transform(dsm_file):
                 dst_crs=target_crs,
                 resampling=Resampling.nearest,
                 dst_nodata=0)
+    print(f'Success in transforming DSM to {output_path}')
 
 
 def to_8bit(image):
@@ -599,7 +606,7 @@ def generate_dsm_last_returns(las_file_path, input_epsg, interpolation_method,
     ) as dst:
         dst.write(dsm, 1)
 
-    print('[\u2713] Success in Creating Last-Return DSM (with void masking)')
+    print('[Success] Success in Creating Last-Return DSM (with void masking)')
     return output_path
 
 
@@ -625,22 +632,33 @@ def laz_pre_analysis(laz_path):
     area = (las.header.maxs[0] - las.header.mins[0]) * (las.header.maxs[1] - las.header.mins[1])
     point_count = las.header.point_count
     point_density = point_count / area if area else 0.0
-    print(f"[\u2713] Point Density: {point_density:.2f} points/m\u00b2")
+    print(f"[Success] Point Density: {point_density:.2f} points/m^2")
 
     # 2. Global topography / steepness via least-squares plane fit
     coords = np.vstack((las.x, las.y, np.ones(point_count))).T
     z = las.z
     plane_coeffs, _, _, _ = np.linalg.lstsq(coords, z, rcond=None)
     global_slope = math.sqrt(plane_coeffs[0] ** 2 + plane_coeffs[1] ** 2)
-    print(f"[\u2713] Global Terrain Slope: {global_slope:.3f}")
+    print(f"[Success] Global Terrain Slope: {global_slope:.3f}")
 
-    # cloth_resolution
-    if point_density > 15:
-        cloth_res = 0.5
-    elif point_density > 5:
-        cloth_res = 1.0
+    # --- cloth_resolution and class_threshold ------------------------------------
+    # The earlier rule was "denser cloud -> finer cloth" (0.5 / 1.0 / 2.0 m). For
+    # building extraction that is the wrong direction: a cloth finer than a building
+    # drapes ONTO the roof, so the roof is classified as ground and vanishes from the
+    # nDHM. On a dense industrial tile that rule classified 89% of returns as ground
+    # and recall fell to 0.19 while precision stayed at 0.93. The cloth must stay
+    # coarse relative to a building; only very sparse clouds need it coarser still, so
+    # the cloth can bridge the gaps between returns.
+    #
+    # Break points are in the point cloud's OWN CRS units, matching every other length
+    # in this module. For a cloud in US survey feet 2.0 means 2 ft, not 2 m -- that is
+    # intentional and is what reproduces the published results.
+    if point_density > 8.0:
+        cloth_res, class_thresh = 2.0, 0.5
+    elif point_density > 0.5:
+        cloth_res, class_thresh = 2.0, 0.1
     else:
-        cloth_res = 2.0
+        cloth_res, class_thresh = 3.5, 0.5
 
     # rigidness
     if global_slope > 0.3:       # very steep
@@ -650,8 +668,6 @@ def laz_pre_analysis(laz_path):
     else:                        # flat
         rigidness = 3
 
-    class_thresh = 0.1
-
     print(f"[i] CSF Params Set: Res={cloth_res}, Rigidness={rigidness}, Thresh={class_thresh}")
 
     return {
@@ -659,6 +675,46 @@ def laz_pre_analysis(laz_path):
         'rigidness': rigidness,
         'class_threshold': class_thresh,
     }
+
+
+def admissible_alpha(alpha, resolution):
+    """
+    Check an alpha value against the grid it will be applied to.
+
+    ``alpha`` has units of 1/length, so it only means anything relative to the raster
+    spacing. On a grid of spacing ``g`` the smallest Delaunay triangles (between
+    4-adjacent cells) have circumradius ``g / sqrt(2)``, and an alpha shape keeps a
+    triangle only while its circumradius is below ``1 / alpha``. Every triangle is
+    therefore discarded once::
+
+        alpha >= sqrt(2) / g
+
+    and the extraction completes normally but returns an EMPTY geometry. This is the
+    whole explanation for the empty rows in the published Purdue sweep: at ``g = 3``
+    (US survey feet) the limit is 0.471, so alpha of 0.5, 0.7 and 1.0 could never have
+    produced output.
+
+    Args:
+        alpha (float): requested alpha, or None to take the safe default.
+        resolution (float): raster grid spacing, same units as the point cloud.
+
+    Returns:
+        tuple: ``(alpha_to_use, alpha_max, was_clamped)``.
+    """
+    alpha_max = math.sqrt(2.0) / float(resolution)
+    safe = round(0.5 * alpha_max, 4)
+    if alpha is None:
+        return safe, alpha_max, False
+    if alpha >= alpha_max:
+        warnings.warn(
+            f"alpha={alpha:g} is not admissible on a grid of spacing {resolution:g}: "
+            f"every Delaunay triangle has circumradius >= {resolution/math.sqrt(2):.4f} "
+            f"but a triangle is kept only while its circumradius < {1.0/alpha:.4f}, so "
+            f"the extraction would return nothing. Falling back to alpha={safe:g}; use "
+            f"a finer grid to work at alpha={alpha:g}.",
+            RuntimeWarning, stacklevel=2)
+        return safe, alpha_max, True
+    return alpha, alpha_max, False
 
 
 def generate_dtm_with_csf_last_returns(input_laz, epsg_code, reference_dsm,
@@ -722,7 +778,12 @@ def generate_dtm_with_csf_last_returns(input_laz, epsg_code, reference_dsm,
     ground_points = coords[list(ground_indices)]
 
     gx = np.linspace(bounds.left, bounds.right, width)
-    gy = np.linspace(bounds.bottom, bounds.top, height)
+    if transform.e < 0:
+        # Top-down raster (Standard): Row 0 is at the top (north)
+        gy = np.linspace(bounds.top, bounds.bottom, height)
+    else:
+        # Bottom-up raster: Row 0 is at the bottom (south)
+        gy = np.linspace(bounds.bottom, bounds.top, height)
     xx, yy = np.meshgrid(gx, gy)
 
     dtm_grid = griddata(
@@ -739,7 +800,7 @@ def generate_dtm_with_csf_last_returns(input_laz, epsg_code, reference_dsm,
     with rasterio.open(output_path, 'w', **profile) as dst:
         dst.write(dtm_grid.astype(np.float32), 1)
 
-    print("[\u2713] DTM Generated using Last Returns + CSF.")
+    print("[Success] DTM Generated using Last Returns + CSF.")
     return output_path
 
 
@@ -807,6 +868,13 @@ def analyze_low_res_ndhm(ndhm_path, downscale_factor=3,
             resampling=Resampling.average
         )[0]
 
+        # Clamp sub-zero heights before any statistic is taken. The nDHM is a raw
+        # DSM - DTM difference, so cells where the terrain model sits above the surface
+        # carry negative values; left in, they distort the gradient field and therefore
+        # the ruggedness threshold. The reference pipeline clamps here, so the library
+        # and the QGIS plugin must clamp too or the three disagree on tau.
+        low_res_data = np.where(low_res_data < 0, 0, low_res_data)
+
         potential_buildings = low_res_data[low_res_data > building_min_height]
         avg_height = np.mean(potential_buildings) if potential_buildings.size > 0 else 5.0
 
@@ -815,7 +883,7 @@ def analyze_low_res_ndhm(ndhm_path, downscale_factor=3,
         potential_slopes = slope[low_res_data > building_min_height]
         avg_slope = np.percentile(potential_slopes, 85) if potential_slopes.size > 0 else 1.0
 
-        print(f"[\u2713] Coarse analysis complete: AvgHeight={avg_height:.2f}, AvgSlope={avg_slope:.2f}")
+        print(f"[Success] Coarse analysis complete: AvgHeight={avg_height:.2f}, AvgSlope={avg_slope:.2f}")
 
         adaptive_height_thresh = max(avg_height * height_factor, min_height_thresh)
         adaptive_tri_thresh = max(avg_slope * tri_factor, min_tri_thresh)
@@ -892,7 +960,7 @@ def extract_building_footprints_with_alphashape(raster_path, alpha,
         ndhm = src.read(1)
         transform = src.transform
 
-        print(f"[\u2713] Using adaptive height threshold: {adaptive_height_threshold:.2f}m")
+        print(f"[Success] Using adaptive height threshold: {adaptive_height_threshold:.2f}m")
 
         mask_raw = ndhm > adaptive_height_threshold
         mask = mask_raw.copy()
@@ -937,7 +1005,7 @@ def extract_building_footprints_with_alphashape(raster_path, alpha,
 
     gdf = gpd.GeoDataFrame(geometry=[poly], crs=f"EPSG:{epsg_code}")
     gdf.to_file(output_path, driver='GeoJSON')
-    print(f"[\u2713] Alpha shape saved to {output_path}")
+    print(f"[Success] Alpha shape saved to {output_path}")
     return output_path
 
 
@@ -981,3 +1049,119 @@ def rasterize_geojson(geojson_file, reference_raster, output_tiff, target_epsg=3
 
     print("Rasterized GeoJSON saved to:", output_tiff)
     return output_tiff
+
+
+def regularize_footprints(geojson_input, geojson_output, tolerance=1.5):
+    """
+    Regularize and orthogonalize building footprints in a GeoJSON file.
+    It simplifies geometries, rotates them to align with their dominant bearing,
+    clusters and snaps coordinates to force vertical/horizontal walls,
+    and rotates them back.
+
+    Args:
+        geojson_input (str): Path to the input GeoJSON file.
+        geojson_output (str): Path to the output GeoJSON file.
+        tolerance (float): Tolerance in meters for simplification and coordinate clustering.
+
+    Returns:
+        str: Path to the regularized GeoJSON file.
+    """
+    from shapely.geometry import Polygon, MultiPolygon
+    from shapely.affinity import rotate
+
+    print(f"[i] Regularizing footprints from {geojson_input}...")
+    try:
+        gdf = gpd.read_file(geojson_input)
+        if gdf.empty:
+            print("[!] Input GeoDataFrame is empty.")
+            return None
+    except Exception as e:
+        print(f"[!] Error reading {geojson_input}: {e}")
+        return None
+
+    def cluster_and_snap(values, tol):
+        snapped = np.copy(values)
+        sorted_indices = np.argsort(values)
+        sorted_vals = values[sorted_indices]
+        
+        clusters = []
+        if len(sorted_vals) > 0:
+            current_cluster = [sorted_indices[0]]
+            for i in range(1, len(sorted_vals)):
+                if sorted_vals[i] - sorted_vals[i-1] <= tol:
+                    current_cluster.append(sorted_indices[i])
+                else:
+                    clusters.append(current_cluster)
+                    current_cluster = [sorted_indices[i]]
+            clusters.append(current_cluster)
+            
+        for cluster in clusters:
+            mean_val = np.mean(values[cluster])
+            snapped[cluster] = mean_val
+        return snapped
+
+    def regularize_single_polygon(poly):
+        if poly is None or poly.is_empty:
+            return poly
+            
+        # Simplify first to clean up tiny segments
+        simplified = poly.simplify(tolerance * 0.5, preserve_topology=True)
+        if simplified.is_empty:
+            return poly
+            
+        # Get dominant bearing from minimum rotated rectangle
+        mrr = simplified.minimum_rotated_rectangle
+        if mrr.geom_type != 'Polygon':
+            return simplified
+            
+        coords = list(mrr.exterior.coords)
+        if len(coords) < 2:
+            return simplified
+            
+        p0, p1 = coords[0], coords[1]
+        angle = np.arctan2(p1[1] - p0[1], p1[0] - p0[0])
+        
+        # Rotate to align dominant direction with X-axis
+        centroid = simplified.centroid
+        rotated = rotate(simplified, -angle, use_radians=True, origin=centroid)
+        
+        if rotated.geom_type == 'Polygon':
+            orig_coords = np.array(rotated.exterior.coords)
+            xs = orig_coords[:-1, 0]
+            ys = orig_coords[:-1, 1]
+            
+            # Cluster coordinates to align walls
+            snapped_xs = cluster_and_snap(xs, tolerance)
+            snapped_ys = cluster_and_snap(ys, tolerance)
+            
+            rectified_coords = list(zip(snapped_xs, snapped_ys))
+            rectified_coords.append(rectified_coords[0])  # Close loop
+            
+            try:
+                rectified_poly = Polygon(rectified_coords)
+                # Ensure the polygon is valid and didn't collapse
+                if rectified_poly.is_valid and rectified_poly.area > 0.5 * poly.area:
+                    # Rotate back to original orientation
+                    return rotate(rectified_poly, angle, use_radians=True, origin=centroid)
+            except Exception:
+                pass
+                
+        return rotate(rotated, angle, use_radians=True, origin=centroid)
+
+    def process_geom(geom):
+        if geom.geom_type == 'Polygon':
+            return regularize_single_polygon(geom)
+        elif geom.geom_type == 'MultiPolygon':
+            polys = [regularize_single_polygon(p) for p in geom.geoms]
+            polys = [p for p in polys if p is not None and not p.is_empty]
+            if not polys:
+                return geom
+            return MultiPolygon(polys)
+        return geom
+
+    gdf['geometry'] = gdf['geometry'].apply(process_geom)
+    
+    gdf.to_file(geojson_output, driver='GeoJSON')
+    print(f"[Success] Regularized footprints saved to {geojson_output}")
+    return geojson_output
+

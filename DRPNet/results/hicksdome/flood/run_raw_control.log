@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[hicksdome raw_control] 38203 elements, 22416 vertices; 406 outer and 6335 wall edges; DTM covers 100.0 % of the elements; flow area 175858 m2, blocked 9180 m2
+Setting omp_num_threads to 1
+[hicksdome raw_control] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[hicksdome raw_control] t =   10 min  steps     9718  stored    1641.3 m3  deepest 0.44 m  wall 5.2 min
+[hicksdome raw_control] t =   20 min  steps    21387  stored    2669.1 m3  deepest 0.77 m  wall 12.5 min
+[hicksdome raw_control] t =   30 min  steps    33064  stored    2861.3 m3  deepest 0.82 m  wall 18.9 min
+[hicksdome raw_control] t =   40 min  steps    44744  stored    2894.2 m3  deepest 0.82 m  wall 23.1 min
+[hicksdome raw_control] t =   50 min  steps    56424  stored    2898.9 m3  deepest 0.83 m  wall 27.9 min
+[hicksdome raw_control] t =   60 min  steps    68104  stored    2899.3 m3  deepest 0.83 m  wall 34.4 min
+[hicksdome raw_control] t =   70 min  steps    78277  stored    1515.7 m3  deepest 0.72 m  wall 39.3 min
+{"site": "hicksdome", "set": "raw", "n_elements": 38203, "n_vertices": 22416, "steps": 82912, "element_updates": 3167487136, "mean_dt_s": 0.054274411424160555, "wall_s": 2484.1712327999994, "threads": 1, "flow_area_m2": 175857.88407347232, "blocked_area_m2": 9179.855500018759, "rain_m3": 10551.47304440834, "stored_end_m3": 1142.4309524715795, "stored_max_m3": 2899.2956920306383, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32615, "origin": [760905.7386460187, 4233935.983002383], "outer": "open", "sigma_m": 2.5, "r_min_m": 0.06781862653536459, "area_scale": 0.95}

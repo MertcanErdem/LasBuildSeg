@@ -1,6 +1,44 @@
 Change log
 ==========
 
+0.3.0 (14/12/2026)
+-------------------
+
+DRP-Net release (learned regularisation of building outlines).
+
+Added:
+  - DRP-Net as in the Computers & Geosciences manuscript: Douglas-Peucker and snapping
+    tolerances capped at one grid cell, and a final wall re-fit to the extracted outline
+    (same regulariser in the library, the QGIS plugin and DRPNet/).
+  - LasBuildSeg.drpnet: DRP-Net, a learned building regulariser trained on
+    OpenStreetMap footprints, with the trained weights (LasBuildSeg/weights/).
+    regularize_footprints (file in, file out), regularize_geodataframe,
+    regularize_geojson (no GeoPandas needed), regularize_polygons and the class
+    DRPNet. Command line: python -m LasBuildSeg.drpnet in.geojson out.geojson --grid 1.0
+    Optional dependencies: pip install "LasBuildSeg[drpnet]"
+  - QGIS plugin 0.4.0: optional last step "Regularise outlines with DRP-Net", which
+    writes buildings_drpnet.geojson; PyTorch and OpenCV are installed on first use.
+  - admissible_alpha: checks alpha against the grid spacing (alpha >= sqrt(2)/g
+    rejects every triangle); an out-of-range alpha now falls back to a safe value
+    with a warning instead of writing an empty layer.
+  - DRPNet/: scripts, results, example footprints and documentation behind the
+    experiments of the Computers & Geosciences manuscript.
+  - examples/: scene-adaptive extraction script and plugin parity test.
+
+Fixed:
+  - QGIS plugin: IMPORTANT. A point cloud with an upper-case extension (TILE.LAZ, TILE.LAS) was
+    overwritten and deleted by the plugin, because its temporary file got the same name. Temporary
+    files now go to the system's temporary folder. All earlier plugin versions have this fault.
+  - QGIS plugin: the height model is written as ndhm.tif, the name that the dialog looks for when
+    rasters are reused (it was ndhmtemp.tif); a run that finds no building writes an empty layer
+    instead of leaving the layers of the earlier run in the folder.
+  - QGIS plugin: the coordinate system of files with a compound system (horizontal + height),
+    such as the TestLaz tile, is now read from the point cloud; before, the layers were
+    written without a coordinate system unless the EPSG code was typed in.
+  - laz_pre_analysis: the cloth resolution rule was inverted (a finer cloth for a
+    denser cloud drapes onto roofs and classifies them as ground); the class
+    threshold is now derived from the point density instead of fixed at 0.1.
+
 0.2.1 (18/06/2026)
 -------------------
 

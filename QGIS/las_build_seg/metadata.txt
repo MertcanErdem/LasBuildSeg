@@ -6,11 +6,11 @@
 name=LasBuildSeg
 qgisMinimumVersion=3.4
 description=An automated building footprint extraction pipeline and Python library from LiDAR point clouds.
-version=0.3.4
+version=0.4.0
 author=Mertcan Erdem-Berk Anbaroğlu
 email=merterdemcan@hotmail.com
 
-about=LasBuildSeg is an automated processing pipeline and Python library designed for extracting accurate building footprints from LiDAR point cloud data (.las/.laz format). Key Features & Workflow: • Automatically calculates adaptive height and TRI (Terrain Ruggedness Index) thresholds based on coarse-scale nDHM analysis. • Utilizes CSF (Cloth Simulation Filter) for robust ground filtering and DTM generation. • Implements morphological opening and FXAA-style edge smoothing for noise reduction. • Offers advanced false-positive elimination tools, including height variance, convex hull ratio, and elongation filters. • Supports per-connected-component alpha shape extraction to prevent vegetation merging and deliver crisp building boundaries. • Exports ready-to-use vector footprints reprojected into Web Mercator (EPSG:3857) alongside debug layers for threshold tuning.
+about=LasBuildSeg is an automated processing pipeline and Python library designed for extracting accurate building footprints from LiDAR point cloud data (.las/.laz format). Key Features & Workflow: • Automatically calculates adaptive height and TRI (Terrain Ruggedness Index) thresholds based on coarse-scale nDHM analysis. • Utilizes CSF (Cloth Simulation Filter) for robust ground filtering and DTM generation. • Implements morphological opening and FXAA-style edge smoothing for noise reduction. • Offers advanced false-positive elimination tools, including height variance, convex hull ratio, and elongation filters. • Supports per-connected-component alpha shape extraction to prevent vegetation merging and deliver crisp building boundaries. • Optional last step: outline regularisation with DRP-Net, a learned building regulariser trained on OpenStreetMap footprints (needs PyTorch, installed on first use). • Exports ready-to-use vector footprints reprojected into Web Mercator (EPSG:3857) alongside debug layers for threshold tuning.
 
 tracker=https://github.com/mertcanerdem/LasBuildSeg/issues
 repository=https://github.com/mertcanerdem/LasBuildSeg

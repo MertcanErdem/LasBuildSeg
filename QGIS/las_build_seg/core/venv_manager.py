@@ -1,3 +1,5 @@
+# Adapted from the QGIS plugin "AI Segmentation" by TerraLab
+# (https://github.com/TerraLabAI/QGIS_AI-Segmentation), GNU General Public License v2.
 import subprocess
 import sys
 import os
@@ -273,6 +275,40 @@ def install_dependencies(
     _log("=" * 50, Qgis.Success)
 
     return True, "All dependencies installed successfully"
+
+
+def install_optional_packages(packages, venv_dir: str = None) -> Tuple[bool, str]:
+    """Install optional packages into the plugin's virtual environment.
+
+    packages: list of (pip requirement, extra pip arguments), for example
+        [("torch", ["--index-url", "https://download.pytorch.org/whl/cpu"]),
+         ("opencv-python-headless>=4.5,<4.12", [])]
+    Used for DRP-Net (outline regularisation), which needs PyTorch and OpenCV;
+    the extraction itself does not, so they are not in REQUIRED_PACKAGES.
+    """
+    if venv_dir is None:
+        venv_dir = VENV_DIR
+    if not venv_exists(venv_dir):
+        return False, "Virtual environment does not exist"
+
+    pip_path = get_venv_pip_path(venv_dir)
+    for spec, extra in packages:
+        cmd = [pip_path, "install", "--no-warn-script-location",
+               "--disable-pip-version-check", spec] + list(extra or [])
+        _log(f"Installing optional package {spec}...", Qgis.Info)
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800,
+                                    env=_get_clean_env_for_venv(), **_get_subprocess_kwargs())
+        except subprocess.TimeoutExpired:
+            return False, f"Installation of {spec} timed out"
+        except Exception as e:
+            return False, f"Error installing {spec}: {str(e)[:200]}"
+        if result.returncode != 0:
+            error_msg = result.stderr or result.stdout or f"Return code {result.returncode}"
+            _log(f"✗ Failed to install {spec}: {error_msg[:500]}", Qgis.Critical)
+            return False, f"Failed to install {spec}: {error_msg[:200]}"
+        _log(f"✓ Installed {spec}", Qgis.Success)
+    return True, "Optional packages installed"
 
 
 def _get_clean_env_for_venv() -> dict:

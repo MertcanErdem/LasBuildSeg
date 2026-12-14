@@ -1,0 +1,14 @@
+{
+ "crs": "EPSG:6457",
+ "xmin": 2339337.4211087124,
+ "xmax": 2340050.9129087124,
+ "ymax": 565600.6158608245,
+ "ymin": 564924.2363608244,
+ "panel_px": [
+  798,
+  757
+ ],
+ "n_pairs": 13,
+ "residual_ft_median": 1.52,
+ "method": "building centroids matched in panel (i); edges measured at 600 dpi"
+}

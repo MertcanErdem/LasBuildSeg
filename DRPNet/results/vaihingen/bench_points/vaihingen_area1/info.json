@@ -1,0 +1,40 @@
+{
+ "site": "vaihingen_area1",
+ "n_extracted": 31,
+ "n_reference": 39,
+ "n_matched": 30,
+ "utm_epsg": 32632,
+ "drpnet_fallbacks": {
+  "full": 0,
+  "network_only": 0,
+  "optimisation_only": 0,
+  "original_settings": 0,
+  "proxy_tuned": 0,
+  "no_safeguard": 0,
+  "before_fixes": 0,
+  "safeguard_0.5": 0,
+  "safeguard_2": 0
+ },
+ "safeguard_steps": {
+  "before_fixes": {
+   "0": 27,
+   "-1": 2,
+   "1": 2
+  },
+  "safeguard_0.5": {
+   "1": 4,
+   "-1": 10,
+   "0": 14,
+   "2": 3
+  },
+  "safeguard_2": {
+   "0": 30,
+   "1": 1
+  },
+  "full": {
+   "0": 27,
+   "-1": 2,
+   "1": 2
+  }
+ }
+}

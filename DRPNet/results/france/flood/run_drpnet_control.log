@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[france drpnet_control] 23816 elements, 12526 vertices; 477 outer and 793 wall edges; DTM covers 100.0 % of the elements; flow area 154755 m2, blocked 21645 m2
+Setting omp_num_threads to 1
+[france drpnet_control] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[france drpnet_control] t =   10 min  steps     1635  stored    1457.4 m3  deepest 0.43 m  wall 0.6 min
+[france drpnet_control] t =   20 min  steps     3997  stored    2793.6 m3  deepest 0.56 m  wall 1.5 min
+[france drpnet_control] t =   30 min  steps     6695  stored    3912.4 m3  deepest 1.00 m  wall 2.5 min
+[france drpnet_control] t =   40 min  steps    10184  stored    4708.9 m3  deepest 1.34 m  wall 3.8 min
+[france drpnet_control] t =   50 min  steps    14003  stored    5091.3 m3  deepest 1.38 m  wall 5.1 min
+[france drpnet_control] t =   60 min  steps    17838  stored    5337.6 m3  deepest 1.38 m  wall 6.5 min
+[france drpnet_control] t =   70 min  steps    21644  stored    4341.9 m3  deepest 1.35 m  wall 7.7 min
+{"site": "france", "set": "drpnet", "n_elements": 23816, "n_vertices": 12526, "steps": 23522, "element_updates": 560199952, "mean_dt_s": 0.19131026273276083, "wall_s": 500.39049939999677, "threads": 1, "flow_area_m2": 154754.88646112033, "blocked_area_m2": 21645.113538907477, "rain_m3": 9285.293187667221, "stored_end_m3": 4039.144470415364, "stored_max_m3": 5337.620765229185, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32631, "origin": [479060.0, 5407800.0], "outer": "open", "sigma_m": 2.5, "r_min_m": 0.18844015226450095, "area_scale": 0.95}

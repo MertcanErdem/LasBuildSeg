@@ -26,6 +26,7 @@ import sys
 import subprocess
 import json
 import math
+import tempfile
 from qgis.PyQt.QtWidgets import QAction, QMessageBox, QProgressDialog
 from qgis.PyQt.QtCore import QVariant, Qt
 from qgis.core import (
@@ -213,6 +214,14 @@ class LasBuildSeg:
         
         return process.stdout.decode()
 
+    def _temp_text_file(self, tag):
+        """Path of a new temporary text file for PDAL. It must never be derived from the name
+        of the point cloud: for an upper-case extension (TILE.LAZ) that gave the input file
+        itself, which was then overwritten and deleted."""
+        fd, path = tempfile.mkstemp(prefix='lasbuildseg_%s_' % tag, suffix='.txt')
+        os.close(fd)
+        return path
+
     def save_raster_qgis(self, data, path, transform, proj_wkt, nodata=-9999):
         from osgeo import gdal
         
@@ -249,7 +258,7 @@ class LasBuildSeg:
 
         # All-returns decimated sample for slope (no filters.returns — matches las.x/y/z)
         step = max(1, total // 500_000)
-        tmp = laz_path.replace('.laz','_ana.txt').replace('.las','_ana.txt')
+        tmp = self._temp_text_file('ana')
         self.run_pdal_pipeline(json.dumps({'pipeline': [laz_path,
             {'type':'filters.decimation','step':step},
             {'type':'writers.text','filename':tmp,'order':'X,Y,Z',
@@ -260,12 +269,59 @@ class LasBuildSeg:
         c,_,_,_ = np.linalg.lstsq(
             np.column_stack((pts[:,0], pts[:,1], np.ones(len(pts)))), pts[:,2], rcond=None)
         slope = math.sqrt(c[0]**2 + c[1]**2)
-        cloth_res = 0.5 if point_density>15 else (1.0 if point_density>5 else 2.0)
+
+        # --- CSF cloth parameters -------------------------------------------------
+        # The previous rule was "denser cloud -> finer cloth" (0.5 / 1.0 / 2.0). That is
+        # backwards for building extraction: a cloth finer than a building drapes ONTO
+        # the roof, the roof is then classified as ground, and it disappears from the
+        # nDHM. On the dense industrial tile that rule sent 89% of returns to ground and
+        # recall collapsed to 0.19. Cloth must stay coarse relative to a building; only
+        # very sparse clouds need a coarser cloth still, to bridge the gaps between
+        # returns. Break points are in the cloud's own CRS units, matching the
+        # thresholds used elsewhere in this plugin.
+        if point_density > 8.0:
+            cloth_res, class_thresh = 2.0, 0.5
+        elif point_density > 0.5:
+            cloth_res, class_thresh = 2.0, 0.1
+        else:
+            cloth_res, class_thresh = 3.5, 0.5
         rigidness = 1 if slope>0.3 else (2 if slope>0.1 else 3)
         self.iface.messageBar().pushMessage('LasBuildSeg',
-            f'density={point_density:.2f} slope={slope:.4f} → CSF res={cloth_res} rigid={rigidness}',
+            f'density={point_density:.2f} slope={slope:.4f} → CSF res={cloth_res} '
+            f'rigid={rigidness} class={class_thresh}',
             level=Qgis.Info)
-        return {'cloth_resolution': cloth_res, 'rigidness': rigidness, 'class_threshold': 0.1}
+        return {'cloth_resolution': cloth_res, 'rigidness': rigidness,
+                'class_threshold': class_thresh}
+
+    # -------------------------------------------------------------------------
+    def admissible_alpha(self, alpha, resolution):
+        """
+        alpha has units of 1/length, so it is only meaningful relative to the grid.
+
+        On a grid of spacing g the smallest Delaunay triangles (between 4-adjacent
+        cells) have circumradius g/sqrt(2), and alphashape keeps a triangle only while
+        its circumradius is below 1/alpha. Every triangle is therefore discarded once
+
+            alpha >= sqrt(2) / g
+
+        and the run finishes normally but writes an EMPTY layer. That is the complete
+        explanation for the empty Purdue rows in the published sweep: at g = 3 ftUS the
+        limit is 0.471, so alpha of 0.5, 0.7 and 1.0 never had a chance.
+
+        Returns (alpha_to_use, alpha_max, was_clamped).
+        """
+        alpha_max = math.sqrt(2.0) / float(resolution)
+        if alpha is not None and alpha >= alpha_max:
+            safe = round(0.5 * alpha_max, 4)
+            self.iface.messageBar().pushMessage(
+                'LasBuildSeg',
+                f'alpha={alpha:g} is too large for a {resolution:g}-unit grid '
+                f'(limit sqrt(2)/g = {alpha_max:.3f}); every triangle would be rejected '
+                f'and the output would be empty. Using alpha={safe:g} instead — '
+                f'use a finer grid to work at alpha={alpha:g}.',
+                level=Qgis.Warning, duration=12)
+            return safe, alpha_max, True
+        return alpha, alpha_max, False
 
     # =========================================================================
     # 2. GENERATION (DSM / DTM) - USING LAST RETURNS
@@ -280,7 +336,7 @@ class LasBuildSeg:
         from osgeo import gdal, osr
         from scipy.ndimage import maximum_filter
 
-        tmp = laz_path.replace('.laz','_dsm.txt').replace('.las','_dsm.txt')
+        tmp = self._temp_text_file('dsm')
         self.run_pdal_pipeline(json.dumps({'pipeline': [laz_path,
             {'type':'filters.returns','groups':'last,only'},
             {'type':'writers.text','filename':tmp,'order':'X,Y,Z',
@@ -337,7 +393,8 @@ class LasBuildSeg:
         if proj_wkt:
             try:
                 s = osr.SpatialReference(); s.ImportFromWkt(proj_wkt)
-                c = s.GetAuthorityCode(None)
+                # compound systems (horizontal + height) carry the code on their PROJCS part
+                c = s.GetAuthorityCode('PROJCS') or s.GetAuthorityCode(None)
                 if c and str(c).isdigit(): epsg = int(c)
             except Exception: pass
         if epsg:
@@ -367,7 +424,7 @@ class LasBuildSeg:
         gx, gy = np.meshgrid(np.linspace(x0, x0+nc*rx, nc),
                               np.linspace(y0, y0+nr*ry, nr))   # row 0 = south
 
-        tmp = laz_path.replace('.laz','_dtm.txt').replace('.las','_dtm.txt')
+        tmp = self._temp_text_file('dtm')
         self.run_pdal_pipeline(json.dumps({'pipeline': [laz_path,
             {'type':'filters.returns','groups':'last,only'},
             {'type':'writers.text','filename':tmp,'order':'X,Y,Z',
@@ -430,6 +487,13 @@ class LasBuildSeg:
             new_h = h // downscale_factor; new_w = w // downscale_factor
             arr = ndhm_array[:new_h*downscale_factor, :new_w*downscale_factor]
             low_res_data = arr.reshape(new_h, downscale_factor, new_w, downscale_factor).mean(axis=(1,3))
+
+        # Clamp sub-zero heights before any statistic is taken — identical to
+        # LasBuildSeg.analyze_low_res_ndhm. The nDHM is a raw DSM - DTM difference, so
+        # cells where the terrain model sits above the surface are negative; left in,
+        # they distort the gradient field and hence the ruggedness threshold, and the
+        # plugin then disagrees with the library on tau.
+        low_res_data = np.where(low_res_data < 0, 0, low_res_data)
 
         potential_buildings = low_res_data[low_res_data > 2.5]
         avg_height = np.mean(potential_buildings) if potential_buildings.size > 0 else 5.0
@@ -863,11 +927,125 @@ class LasBuildSeg:
                 level=Qgis.Success
             )
         else:
+            # write the empty result, so that buildings of an earlier run do not stay in the folder
+            _write_geojson(layer, out_path)
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "All buildings were filtered out. Check the Debug Candidates layer and loosen parameters.",
                 level=Qgis.Warning
             )
+
+    # =========================================================================
+    # OPTIONAL LAST STEP: OUTLINE REGULARISATION WITH DRP-NET
+    # =========================================================================
+    def _grid_in_metres(self, resolution, epsg_code):
+        """Grid resolution in metres. The dialog gives it in the units of the input
+        CRS (for example US survey feet); DRP-Net works in metres."""
+        try:
+            from osgeo import osr
+            srs = osr.SpatialReference()
+            if epsg_code and int(epsg_code) > 0 and srs.ImportFromEPSG(int(epsg_code)) == 0 \
+                    and srs.IsProjected():
+                return float(resolution) * float(srs.GetLinearUnits())
+        except Exception as ex:
+            QgsMessageLog.logMessage(f'DRP-Net grid units: {ex}', 'LasBuildSeg', level=Qgis.Warning)
+        return None      # unknown units: DRP-Net estimates the cell size per outline
+
+    def _ensure_drpnet_dependencies(self):
+        """DRP-Net needs PyTorch and OpenCV, which the extraction does not. They are
+        installed into the plugin's own environment on first use, after asking."""
+        import importlib
+        missing = []
+        for mod, spec, extra in (
+                ("torch", "torch", ["--index-url", "https://download.pytorch.org/whl/cpu"]),
+                # headless build: the full one ships its own Qt and can clash with QGIS;
+                # below 4.12 because later builds need NumPy 2
+                ("cv2", "opencv-python-headless>=4.5,<4.12", [])):
+            try:
+                importlib.import_module(mod)
+            except Exception:
+                missing.append((mod, spec, extra))
+        if not missing:
+            return True
+        names = ", ".join("PyTorch (CPU build)" if m == "torch" else "OpenCV" for m, _, _ in missing)
+        reply = QMessageBox.question(
+            self.iface.mainWindow(),
+            "DRP-Net needs extra libraries",
+            f"Regularisation with DRP-Net needs: {names}.\n\n"
+            f"Install now into the plugin's own Python environment?\n"
+            f"(PyTorch is a download of about 200 MB; this can take a few minutes.)\n\n"
+            f"Choose No to keep the extracted footprints without regularisation.",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        if reply != QMessageBox.Yes:
+            return False
+        try:
+            from venv_manager import install_optional_packages, ensure_venv_packages_available
+            ok, msg = install_optional_packages([(spec, extra) for _, spec, extra in missing])
+            ensure_venv_packages_available()
+            importlib.invalidate_caches()
+            if ok:
+                for mod, _, _ in missing:
+                    importlib.import_module(mod)
+                return True
+        except Exception as ex:
+            msg = str(ex)
+        QMessageBox.warning(
+            self.iface.mainWindow(),
+            "DRP-Net libraries not installed",
+            f"The libraries could not be installed:\n{msg}\n\n"
+            f"The extracted footprints were saved without regularisation."
+        )
+        return False
+
+    def run_drpnet(self, in_path, out_path, resolution, epsg_code, kappa=1.0, progress=None):
+        """Regularise the extracted footprints with DRP-Net (optional last step).
+
+        Reads buildings_filtered.geojson and writes buildings_drpnet.geojson with the
+        same attributes plus drpnet_kept_raw (1 where the fidelity safeguard kept the
+        extracted outline). Returns True if the layer was written."""
+        if not os.path.exists(in_path):
+            return False                      # nothing was extracted
+        if not self._ensure_drpnet_dependencies():
+            return False
+        model_dir = os.path.join(plugin_dir, 'drpnet_model')
+        if model_dir not in sys.path:
+            sys.path.insert(0, model_dir)
+        import drpnet as _drpnet
+        from qgis.PyQt.QtWidgets import QApplication
+
+        grid_m = self._grid_in_metres(resolution, epsg_code)
+        # extract_and_filter writes EPSG:3857 when the input CRS is known and raw
+        # source coordinates otherwise (then the units are those of the grid)
+        known_crs = bool(epsg_code and int(epsg_code) > 0)
+        crs = "EPSG:3857" if known_crs else ""
+        if not known_crs:
+            grid_m = float(resolution)
+
+        def _tick(done, total):
+            if progress is not None and (done % 5 == 0 or done == total):
+                progress.setLabelText(f"Regularising outlines with DRP-Net… {done}/{total}")
+                QApplication.processEvents()
+                if progress.wasCanceled():
+                    raise Exception("Processing cancelled by user.")
+
+        # a layer that is open in QGIS locks its file on Windows
+        path_norm = os.path.normcase(os.path.abspath(out_path))
+        stale = [lid for lid, lyr in QgsProject.instance().mapLayers().items()
+                 if os.path.normcase(os.path.abspath(lyr.source().split("|")[0])) == path_norm]
+        if stale:
+            QgsProject.instance().removeMapLayers(stale)
+
+        n, kept = _drpnet.regularize_geojson(in_path, out_path, grid=grid_m, kappa=kappa,
+                                            crs=crs, progress=_tick)
+        QgsProject.instance().addMapLayer(
+            QgsVectorLayer(out_path, "Regularised Buildings (DRP-Net)", "ogr"))
+        self.iface.messageBar().pushMessage(
+            "DRP-Net",
+            f"Regularised {n} buildings; {kept} kept their extracted outline (safeguard). "
+            f"Saved {os.path.basename(out_path)}",
+            level=Qgis.Success, duration=10)
+        return True
 
     # =========================================================================
     # MAIN EXECUTION
@@ -957,10 +1135,14 @@ class LasBuildSeg:
         USE_PER_COMPONENT      = self.dlg.get_param('use_per_component',      True)
         SKIP_RASTERS           = self.dlg.get_param('skip_rasters',           False)
 
+        # ---- Optional last step: outline regularisation with DRP-Net ----
+        USE_DRPNET             = bool(self.dlg.get_param('use_drpnet',        False))
+        DRPNET_KAPPA           = float(self.dlg.get_param('drpnet_kappa',     1.0))
+
         try:
             dsm_path  = os.path.join(out_dir, "dsm.tif")
             dtm_path  = os.path.join(out_dir, "dtm.tif")
-            ndhm_path = os.path.join(out_dir, "ndhmtemp.tif")
+            ndhm_path = os.path.join(out_dir, "ndhm.tif")
 
             # ---- Progress bar setup ----
             total_steps = 4 if SKIP_RASTERS else 7
@@ -990,7 +1172,7 @@ class LasBuildSeg:
                         "Missing Raster Files",
                         "Cannot skip raster generation — these files are missing:\n\n"
                         + "\n".join(f"  • {os.path.basename(p)}" for p in missing)
-                        + "\n\nUncheck 'Skip DSM/DTM/nDHM generation' and run again."
+                        + "\n\nUntick 'Reuse DSM, DTM and nDHM of an earlier run' and run again."
                     )
                     return
 
@@ -1003,14 +1185,14 @@ class LasBuildSeg:
                 if not EPSG_CODE and proj_wkt:
                     try:
                         from osgeo import osr as _o; _s=_o.SpatialReference()
-                        _s.ImportFromWkt(proj_wkt); _c=_s.GetAuthorityCode(None)
+                        _s.ImportFromWkt(proj_wkt); _c=_s.GetAuthorityCode('PROJCS') or _s.GetAuthorityCode(None)
                         if _c and str(_c).isdigit(): EPSG_CODE=int(_c)
                     except Exception: pass
 
                 ds = gdal.Open(ndhm_path)
                 ndhm = ds.GetRasterBand(1).ReadAsArray().astype(np.float32)
                 ds = None
-                # Keep raw values from ndhmtemp.tif — same as standalone
+                # Keep raw values from ndhm.tif — same as standalone
 
             else:
                 step(1, "Step 1/7 — Analysing LAZ file…")
@@ -1044,6 +1226,11 @@ class LasBuildSeg:
             step(offset + 2, f"Step {offset+2}/{total_steps} — Extracting building candidates…")
             out_json = os.path.join(out_dir, "buildings_filtered.geojson")
 
+            # alpha is meaningful only relative to the grid: values at or above
+            # sqrt(2)/RESOLUTION reject every triangle and would write an empty layer.
+            ALPHA_VAL, _alpha_max, _alpha_clamped = self.admissible_alpha(
+                ALPHA_VAL, RESOLUTION)
+
             self.extract_and_filter(
                 ndhm, dsm_array, gt, proj_wkt,
                 alpha=ALPHA_VAL,
@@ -1063,12 +1250,23 @@ class LasBuildSeg:
                 epsg_code=EPSG_CODE,
             )
 
+            if USE_DRPNET:
+                self.run_drpnet(
+                    out_json,
+                    os.path.join(out_dir, "buildings_drpnet.geojson"),
+                    resolution=RESOLUTION,
+                    epsg_code=EPSG_CODE,
+                    kappa=DRPNET_KAPPA,
+                    progress=progress,
+                )
+
             step(total_steps, f"Done — output saved to {os.path.basename(out_dir)}")
             progress.close()
 
             self.iface.messageBar().pushMessage(
                 "LasBuildSeg Complete",
-                f"Done! Thresholds: AlphaShape={alphashape_h_thresh:.2f}m, Filter={filter_h_thresh:.2f}m. Output CRS: EPSG:3857",
+                f"Done! Thresholds: AlphaShape={alphashape_h_thresh:.2f}m, Filter={filter_h_thresh:.2f}m. Output CRS: "
+                f"{'EPSG:3857' if EPSG_CODE else 'unknown, coordinates of the input file'}",
                 level=Qgis.Success,
                 duration=10
             )

@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[drpnet] 27337 elements, 14410 vertices; 396 open and 1199 wall edges; DTM covers 100.0 % of the elements; flow area 175643 m2, blocked 9245 m2
+Setting omp_num_threads to 1
+[drpnet] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[drpnet] t =   10 min  steps     6935  stored    1756.4 m3  deepest 0.67 m  wall 1.6 min
+[drpnet] t =   20 min  steps    15836  stored    3512.9 m3  deepest 1.04 m  wall 3.6 min
+[drpnet] t =   30 min  steps    24746  stored    5269.3 m3  deepest 1.22 m  wall 5.6 min
+[drpnet] t =   40 min  steps    33656  stored    7025.7 m3  deepest 1.50 m  wall 7.5 min
+[drpnet] t =   50 min  steps    42566  stored    8782.1 m3  deepest 1.68 m  wall 9.3 min
+[drpnet] t =   60 min  steps    51476  stored   10538.6 m3  deepest 1.83 m  wall 11.1 min
+[drpnet] t =   70 min  steps    59557  stored   10538.6 m3  deepest 1.90 m  wall 12.7 min
+{"set": "drpnet", "n_elements": 27337, "n_vertices": 14410, "steps": 63305, "element_updates": 1730568785, "mean_dt_s": 0.07108443250928047, "wall_s": 806.0181209000002, "threads": 1, "flow_area_m2": 175642.92173202857, "blocked_area_m2": 9244.592249949943, "rain_m3": 10538.575303921714, "stored_end_m3": 10538.575279156667, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32615, "origin": [760905.7386460187, 4233935.81164098], "outer": "closed", "sigma_m": 2.5, "r_min_m": 0.07974375808074759, "area_scale": 0.95}

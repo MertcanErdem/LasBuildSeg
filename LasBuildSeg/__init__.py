@@ -23,3 +23,15 @@ from .LasBuildSeg import analyze_low_res_ndhm
 from .LasBuildSeg import fxaa_like_smoothing
 from .LasBuildSeg import extract_building_footprints_with_alphashape
 from .LasBuildSeg import rasterize_geojson
+from .LasBuildSeg import regularize_footprints
+
+# Grid-aware alpha validation (v0.3.0)
+from .LasBuildSeg import admissible_alpha
+
+# Outline regularisation with DRP-Net (v0.3.0). torch and opencv are imported on
+# first use, so the extraction functions above work without them.
+from .drpnet import DRPNet
+from .drpnet import regularize_footprints
+from .drpnet import regularize_geodataframe
+from .drpnet import regularize_geojson
+from .drpnet import regularize_polygons

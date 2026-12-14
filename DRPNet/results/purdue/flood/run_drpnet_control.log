@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[purdue drpnet_control] 23908 elements, 12805 vertices; 408 outer and 1534 wall edges; DTM covers 100.0 % of the elements; flow area 157958 m2, blocked 18442 m2
+Setting omp_num_threads to 1
+[purdue drpnet_control] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[purdue drpnet_control] t =   10 min  steps     2423  stored    1123.7 m3  deepest 0.36 m  wall 0.6 min
+[purdue drpnet_control] t =   20 min  steps     6218  stored    1426.6 m3  deepest 0.49 m  wall 1.5 min
+[purdue drpnet_control] t =   30 min  steps    10136  stored    1490.0 m3  deepest 0.50 m  wall 2.5 min
+[purdue drpnet_control] t =   40 min  steps    14066  stored    1506.5 m3  deepest 0.50 m  wall 3.4 min
+[purdue drpnet_control] t =   50 min  steps    17996  stored    1513.3 m3  deepest 0.50 m  wall 4.3 min
+[purdue drpnet_control] t =   60 min  steps    21926  stored    1517.0 m3  deepest 0.50 m  wall 5.2 min
+[purdue drpnet_control] t =   70 min  steps    25724  stored     663.8 m3  deepest 0.46 m  wall 6.0 min
+{"site": "purdue", "set": "drpnet", "n_elements": 23908, "n_vertices": 12805, "steps": 27512, "element_updates": 657756896, "mean_dt_s": 0.16356498982262285, "wall_s": 379.67607910000515, "threads": 1, "flow_area_m2": 157957.75603661913, "blocked_area_m2": 18442.243963399575, "rain_m3": 9477.465362197148, "stored_end_m3": 526.958288850772, "stored_max_m3": 1517.013523437564, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32616, "origin": [507800.0, 4475260.0], "outer": "open", "sigma_m": 2.5, "r_min_m": 0.07014712255755322, "area_scale": 0.95, "max_dt_s": 1.0, "n_invalid": 0}

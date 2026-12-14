@@ -1,0 +1,12 @@
+WARNING: Could not import mpi4py - defining sequential interface
+[england raw_control] 23452 elements, 12997 vertices; 505 outer and 2109 wall edges; DTM covers 100.0 % of the elements; flow area 151260 m2, blocked 25140 m2
+Setting omp_num_threads to 1
+[england raw_control] t =    0 min  steps        0  stored       0.0 m3  deepest 0.00 m  wall 0.0 min
+[england raw_control] t =   10 min  steps     1353  stored    1400.3 m3  deepest 0.22 m  wall 0.3 min
+[england raw_control] t =   20 min  steps     3478  stored    2598.4 m3  deepest 0.32 m  wall 0.8 min
+[england raw_control] t =   30 min  steps     5886  stored    3616.9 m3  deepest 0.42 m  wall 1.4 min
+[england raw_control] t =   40 min  steps     8503  stored    4455.0 m3  deepest 0.50 m  wall 2.2 min
+[england raw_control] t =   50 min  steps    11224  stored    5136.3 m3  deepest 0.57 m  wall 3.2 min
+[england raw_control] t =   60 min  steps    14068  stored    5710.5 m3  deepest 0.61 m  wall 4.3 min
+[england raw_control] t =   70 min  steps    16990  stored    4997.9 m3  deepest 0.62 m  wall 5.2 min
+{"site": "england", "set": "raw", "n_elements": 23452, "n_vertices": 12997, "steps": 18455, "element_updates": 432806660, "mean_dt_s": 0.2438363587103766, "wall_s": 341.1012890999991, "threads": 1, "flow_area_m2": 151259.564998332, "blocked_area_m2": 25140.43500171459, "rain_m3": 9075.57389989992, "stored_end_m3": 4768.145638266451, "stored_max_m3": 5710.518345264589, "rain_mm_h": 60.0, "rain_min": 60.0, "end_min": 75.0, "manning": 0.03, "anuga": "4.2.0", "epsg": 32630, "origin": [708460.0, 5712140.0], "outer": "open", "sigma_m": 2.5, "r_min_m": 0.18770338473920978, "area_scale": 0.95, "max_dt_s": 1.0, "n_invalid": 0}

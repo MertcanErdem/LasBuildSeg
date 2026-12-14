@@ -1,0 +1,51 @@
+{
+ "site": "england",
+ "n_extracted": 3934,
+ "n_reference": 7342,
+ "n_matched": 3421,
+ "utm_epsg": 32630,
+ "drpnet_fallbacks": {
+  "full": 0,
+  "network_only": 0,
+  "optimisation_only": 0,
+  "original_settings": 0,
+  "proxy_tuned": 1,
+  "no_safeguard": 1,
+  "no_cap": 0,
+  "no_refit": 0,
+  "safeguard_0.5": 0,
+  "safeguard_2": 0
+ },
+ "safeguard_steps": {
+  "no_cap": {
+   "-1": 204,
+   "0": 3248,
+   "1": 394,
+   "2": 88
+  },
+  "no_refit": {
+   "-1": 199,
+   "0": 3555,
+   "1": 114,
+   "2": 66
+  },
+  "safeguard_0.5": {
+   "-1": 832,
+   "0": 2574,
+   "2": 193,
+   "1": 335
+  },
+  "safeguard_2": {
+   "0": 3904,
+   "2": 4,
+   "-1": 19,
+   "1": 7
+  },
+  "full": {
+   "-1": 199,
+   "0": 3555,
+   "1": 114,
+   "2": 66
+  }
+ }
+}
