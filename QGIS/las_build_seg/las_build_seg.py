@@ -670,7 +670,9 @@ class LasBuildSeg:
                            convex_hull_ratio_min=0.5,
                            max_elongation=8.0,
                            use_per_component=True,
-                           epsg_code=None):
+                           epsg_code=None,
+                           show_steps=False,
+                           tri_aggressiveness=1.0):
         """
         Extract and filter buildings with TWO-STAGE thresholds + advanced
         false-positive elimination.
@@ -690,6 +692,9 @@ class LasBuildSeg:
                               Set 999 to disable.
         use_per_component   : If True, run alpha shape per connected component
                               instead of one global shape. Default True.
+        show_steps          : also write and load the masks, the candidates, S1 (no TRI check)
+                              and S2 with a 1.5 times higher TRI threshold.
+        tri_aggressiveness  : the TRI threshold is divided by this value (1 = unchanged).
         """
         import numpy as np
         import alphashape
@@ -722,7 +727,8 @@ class LasBuildSeg:
             _gy = _sobel(_img, axis=0)
             _edge = np.sqrt(_gx ** 2 + _gy ** 2)
             _edge /= (_edge.max() + 1e-6)
-            _blurred = _gblur(_img, sigma=1.0)          # sigma≈1 ≈ GaussianBlur(3,3,0)
+            # cv2.GaussianBlur(img, (3, 3), 0) uses sigma = 0.3*((3-1)*0.5-1)+0.8 = 0.8
+            _blurred = _gblur(_img, sigma=0.8)
             _blend = 0.8                                 # same blend_strength as standalone
             _result = _img * (1 - _blend * _edge) + _blurred * (_blend * _edge)
             mask = (_result > 0.5).astype(np.uint8)
@@ -731,6 +737,39 @@ class LasBuildSeg:
             )
         else:
             mask = mask_raw
+
+        def _remove_layer_if_open(path):
+            """
+            Remove any QGIS layer currently pointing to this file path.
+            Without this, writing to a file that's open as a QGIS layer either
+            fails silently (Windows file lock) or writes but QGIS keeps showing
+            the old cached version — making it look like parameters have no effect.
+            """
+            path_norm = os.path.normcase(os.path.abspath(path))
+            to_remove = []
+            for layer_id, layer in QgsProject.instance().mapLayers().items():
+                try:
+                    src = os.path.normcase(os.path.abspath(layer.source().split("|")[0]))
+                    if src == path_norm:
+                        to_remove.append(layer_id)
+                except Exception:
+                    pass
+            if to_remove:
+                QgsProject.instance().removeMapLayers(to_remove)
+
+        # ---- Masks, only if the intermediate steps are shown ----
+        if show_steps:
+            try:
+                from qgis.core import QgsRasterLayer
+                for arr, fname, title in (
+                        (mask_raw, "step1_mask_raw.tif", "Step 1 — Raw height mask"),
+                        (mask, "step2_mask_morph_open.tif", "Step 2 — After opening and smoothing")):
+                    step_path = os.path.join(os.path.dirname(out_path), fname)
+                    _remove_layer_if_open(step_path)
+                    self.save_raster_qgis(arr.astype(np.float32), step_path, gt, crs_wkt, nodata=-9999)
+                    QgsProject.instance().addMapLayer(QgsRasterLayer(step_path, title))
+            except Exception as ex:
+                QgsMessageLog.logMessage(f"Intermediate masks: {ex}", "LasBuildSeg", level=Qgis.Warning)
 
         rows, cols = np.where(mask)
         if len(rows) < 4:
@@ -788,27 +827,9 @@ class LasBuildSeg:
             _out_epsg=0
             def _reproject_geom(sg): return QgsGeometry.fromWkt(sg.wkt)
             self.iface.messageBar().pushMessage('LasBuildSeg',
-                'No EPSG — output in source coords. Set Input CRS in dialog.',level=Qgis.Warning)
+                'The point cloud names no coordinate system, so the layers have none either. To place them on the map, '
+                'type the EPSG code under Coordinate system and run again.', level=Qgis.Warning, duration=15)
         _crs_str = f'crs=EPSG:{_out_epsg}' if _out_epsg else 'crs='
-
-        def _remove_layer_if_open(path):
-            """
-            Remove any QGIS layer currently pointing to this file path.
-            Without this, writing to a file that's open as a QGIS layer either
-            fails silently (Windows file lock) or writes but QGIS keeps showing
-            the old cached version — making it look like parameters have no effect.
-            """
-            path_norm = os.path.normcase(os.path.abspath(path))
-            to_remove = []
-            for layer_id, layer in QgsProject.instance().mapLayers().items():
-                try:
-                    src = os.path.normcase(os.path.abspath(layer.source().split("|")[0]))
-                    if src == path_norm:
-                        to_remove.append(layer_id)
-                except Exception:
-                    pass
-            if to_remove:
-                QgsProject.instance().removeMapLayers(to_remove)
 
         def _write_geojson(layer, path):
             _remove_layer_if_open(path)
@@ -819,16 +840,17 @@ class LasBuildSeg:
                 layer, path, QgsCoordinateTransformContext(), opts
             )
 
-        # ---- 5. SAVE DEBUG CANDIDATES (in 3857) ----
-        debug_path = out_path.replace(".geojson", "_debug_candidates.geojson")
-        debug_layer = QgsVectorLayer(f"Polygon?{_crs_str}", "Debug", "memory")
-        dpr = debug_layer.dataProvider()
-        dfeat = QgsFeature()
-        for g in geoms:
-            dfeat.setGeometry(_reproject_geom(g))
-            dpr.addFeatures([dfeat])
-        _write_geojson(debug_layer, debug_path)
-        QgsProject.instance().addMapLayer(QgsVectorLayer(debug_path, "Debug Candidates", "ogr"))
+        # ---- 5. CANDIDATES BEFORE THE CHECKS (in 3857), only if the steps are shown ----
+        if show_steps:
+            debug_path = out_path.replace(".geojson", "_debug_candidates.geojson")
+            debug_layer = QgsVectorLayer(f"Polygon?{_crs_str}", "Debug", "memory")
+            dpr = debug_layer.dataProvider()
+            dfeat = QgsFeature()
+            for g in geoms:
+                dfeat.setGeometry(_reproject_geom(g))
+                dpr.addFeatures([dfeat])
+            _write_geojson(debug_layer, debug_path)
+            self._add_result_layer(debug_path, "Step 3 — Candidates before the checks", bool(_out_epsg))
 
         # ---- 6. GLOBAL TRI MAP ----
         tri_map = self.calculate_global_tri(dsm, abs(gt[1]))
@@ -837,19 +859,18 @@ class LasBuildSeg:
         # Note: geometry stats (area, width, squareness) are computed in the
         # SOURCE CRS before reprojection so pixel-space measurements stay accurate.
         # The geometry added to the output layer is the reprojected 3857 version.
-        layer = QgsVectorLayer(f"Polygon?{_crs_str}", "Buildings", "memory")
-        pr = layer.dataProvider()
-        pr.addAttributes([
-            QgsField("Area",           QVariant.Double),
-            QgsField("Squareness",     QVariant.Double),
-            QgsField("Width",          QVariant.Double),
-            QgsField("TRI",            QVariant.Double),
-            QgsField("HeightVar",      QVariant.Double),
-            QgsField("ConvexRatio",    QVariant.Double),
-            QgsField("Elongation",     QVariant.Double),
-        ])
-        layer.updateFields()
+        def _buildings_layer(feats):
+            lyr = QgsVectorLayer(f"Polygon?{_crs_str}", "Buildings", "memory")
+            lyr.dataProvider().addAttributes([QgsField(n, QVariant.Double) for n in (
+                "Area", "Squareness", "Width", "TRI", "HeightVar", "ConvexRatio", "Elongation")])
+            lyr.updateFields()
+            lyr.dataProvider().addFeatures(feats)
+            lyr.updateExtents()
+            return lyr
 
+        # the TRI threshold of the point cloud, made stricter or looser by the user (1 = unchanged)
+        tri_thresh = tri_thresh / max(float(tri_aggressiveness), 1e-6)
+        s1_features, s2_high_features = [], []      # intermediate results
         valid_features = []
         dropped = {
             'area': 0, 'sq': 0, 'tri': 0, 'width': 0,
@@ -891,21 +912,24 @@ class LasBuildSeg:
                 dropped['convex'] += 1
                 continue
 
-            tri_val = self.calculate_exact_masked_tri(qgs_geom_src, tri_map, ndhm, gt, filter_h_thresh)
-            if tri_val > tri_thresh:
-                dropped['tri'] += 1
-                continue
-
             h_var = self.calculate_height_variance(qgs_geom_src, ndhm, gt, filter_h_thresh)
             if height_var_thresh > 0 and h_var > height_var_thresh:
                 dropped['height_var'] += 1
                 continue
 
-            # Passed all filters — reproject to 3857 for output
+            tri_val = self.calculate_exact_masked_tri(qgs_geom_src, tri_map, ndhm, gt, filter_h_thresh)
+
+            # reproject to 3857 for output
             feat = QgsFeature()
             feat.setGeometry(_reproject_geom(g))
             feat.setAttributes([area, sq, width, tri_val, h_var, cvx_ratio, elongation])
-            valid_features.append(feat)
+            s1_features.append(QgsFeature(feat))
+            if tri_val <= 1.5 * tri_thresh:
+                s2_high_features.append(QgsFeature(feat))
+            if tri_val > tri_thresh:
+                dropped['tri'] += 1
+                continue
+            valid_features.append(feat)          # passed all checks
 
         self.iface.messageBar().pushMessage(
             "Filtering Stats",
@@ -916,11 +940,17 @@ class LasBuildSeg:
             level=Qgis.Info
         )
 
+        if show_steps:
+            for feats, fname, title in (
+                    (s1_features, "buildings_S1_contour.geojson", "S1 — Without the TRI check"),
+                    (s2_high_features, "buildings_S2_tri_high.geojson", "S2 high — TRI threshold × 1.5")):
+                step_path = os.path.join(os.path.dirname(out_path), fname)
+                _write_geojson(_buildings_layer(feats), step_path)
+                self._add_result_layer(step_path, title, bool(_out_epsg))
+
         if valid_features:
-            pr.addFeatures(valid_features)
-            layer.updateExtents()
-            _write_geojson(layer, out_path)
-            QgsProject.instance().addMapLayer(QgsVectorLayer(out_path, "Filtered Buildings", "ogr"))
+            _write_geojson(_buildings_layer(valid_features), out_path)
+            self._add_result_layer(out_path, "Filtered Buildings", bool(_out_epsg))
             self.iface.messageBar().pushMessage(
                 "Success",
                 f"Saved {len(valid_features)} buildings to {os.path.basename(out_path)}",
@@ -928,16 +958,24 @@ class LasBuildSeg:
             )
         else:
             # write the empty result, so that buildings of an earlier run do not stay in the folder
-            _write_geojson(layer, out_path)
+            _write_geojson(_buildings_layer([]), out_path)
             self.iface.messageBar().pushMessage(
                 "Warning",
-                "All buildings were filtered out. Check the Debug Candidates layer and loosen parameters.",
+                "All buildings were filtered out. Tick 'Show intermediate steps' to see the candidates, then loosen the parameters.",
                 level=Qgis.Warning
             )
 
     # =========================================================================
     # OPTIONAL LAST STEP: OUTLINE REGULARISATION WITH DRP-NET
     # =========================================================================
+    def _add_result_layer(self, path, name, known_crs):
+        """Load a result into the project. GeoJSON without a stated coordinate system is read as
+        EPSG:4326; if the system of the point cloud is unknown, the layer is loaded without one."""
+        layer = QgsVectorLayer(path, name, "ogr")
+        if not known_crs:
+            layer.setCrs(QgsCoordinateReferenceSystem())
+        QgsProject.instance().addMapLayer(layer)
+
     def _grid_in_metres(self, resolution, epsg_code):
         """Grid resolution in metres. The dialog gives it in the units of the input
         CRS (for example US survey feet); DRP-Net works in metres."""
@@ -1038,8 +1076,7 @@ class LasBuildSeg:
 
         n, kept = _drpnet.regularize_geojson(in_path, out_path, grid=grid_m, kappa=kappa,
                                             crs=crs, progress=_tick)
-        QgsProject.instance().addMapLayer(
-            QgsVectorLayer(out_path, "Regularised Buildings (DRP-Net)", "ogr"))
+        self._add_result_layer(out_path, "Regularised Buildings (DRP-Net)", known_crs)
         self.iface.messageBar().pushMessage(
             "DRP-Net",
             f"Regularised {n} buildings; {kept} kept their extracted outline (safeguard). "
@@ -1138,6 +1175,10 @@ class LasBuildSeg:
         # ---- Optional last step: outline regularisation with DRP-Net ----
         USE_DRPNET             = bool(self.dlg.get_param('use_drpnet',        False))
         DRPNET_KAPPA           = float(self.dlg.get_param('drpnet_kappa',     1.0))
+
+        # ---- Extra options ----
+        SHOW_STEPS             = bool(self.dlg.get_param('show_steps',        False))
+        TRI_AGGRESSIVENESS     = float(self.dlg.get_param('tri_aggressiveness', 1.0))
 
         try:
             dsm_path  = os.path.join(out_dir, "dsm.tif")
@@ -1248,6 +1289,8 @@ class LasBuildSeg:
                 max_elongation=MAX_ELONGATION,
                 use_per_component=USE_PER_COMPONENT,
                 epsg_code=EPSG_CODE,
+                show_steps=SHOW_STEPS,
+                tri_aggressiveness=TRI_AGGRESSIVENESS,
             )
 
             if USE_DRPNET:

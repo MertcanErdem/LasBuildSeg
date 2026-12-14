@@ -6,7 +6,8 @@ Created on Wed May 10 09:25:55 2023
 """
 
 import os
-from setuptools import setup, find_packages
+import re
+from setuptools import setup
 
 classifiers = [
   'Development Status :: 5 - Production/Stable',
@@ -23,6 +24,8 @@ classifiers = [
 
 with open('README.md', encoding='utf-8') as f:
     long_description = f.read()
+# PyPI does not resolve links relative to the repository
+long_description = re.sub(r'\]\((?!https?:|#)', '](https://github.com/MertcanErdem/LasBuildSeg/blob/main/', long_description)
 
 # only specify install_requires if not in RTD environment
 if os.getenv("READTHEDOCS") == "True":
@@ -57,13 +60,14 @@ setup(
   long_description=long_description,
   long_description_content_type='text/markdown',
   url='https://github.com/MertcanErdem/LasBuildSeg',
-  author='Mertcan ERDEM',
+  author='Mertcan ERDEM, Berk ANBAROĞLU',
   author_email='merak908@gmail.com',
   license='GNU General Public License v2.0',
   classifiers=classifiers,
   keywords=['Building', 'Lidar'],
   packages=["LasBuildSeg"],
   package_data={"LasBuildSeg": ["weights/*.pth", "weights/*.json"]},
+  python_requires='>=3.9,<3.12',   # the pinned versions in requirements.txt have no builds for other versions
   install_requires=INSTALL_REQUIRES,
   extras_require=EXTRAS_REQUIRE,
 )

@@ -1,3 +1,7 @@
-global-include *.txt *.py
-recursive-include data *
-recursive-include LasBuildSeg/weights *.pth *.json
+include README.md LICENSE CHANGELOG.txt requirements.txt
+recursive-include LasBuildSeg *.py *.pth *.json
+prune DRPNet
+prune QGIS
+prune TestLaz
+prune examples
+prune docs

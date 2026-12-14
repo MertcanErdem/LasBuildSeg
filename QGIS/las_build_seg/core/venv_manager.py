@@ -17,7 +17,7 @@ LIBS_DIR = os.path.join(PLUGIN_ROOT_DIR, 'libs')
 # Updated packages for LasBuildSeg
 REQUIRED_PACKAGES = [
     ("numpy", "<2.0,>=1.20.0"),
-    ("scipy", ">=1.7.0"),
+    ("scipy", "<1.18,>=1.7.0"),  # SciPy 1.18 needs NumPy 2, which clashes with the NumPy of QGIS
     ("alphashape", ">=1.3.0"),
     ("cloth-simulation-filter", ">=1.0.0"),  # CSF package
 ]

@@ -10,22 +10,29 @@ version=0.4.0
 author=Mertcan Erdem-Berk Anbaroğlu
 email=merterdemcan@hotmail.com
 
-about=LasBuildSeg is an automated processing pipeline and Python library designed for extracting accurate building footprints from LiDAR point cloud data (.las/.laz format). Key Features & Workflow: • Automatically calculates adaptive height and TRI (Terrain Ruggedness Index) thresholds based on coarse-scale nDHM analysis. • Utilizes CSF (Cloth Simulation Filter) for robust ground filtering and DTM generation. • Implements morphological opening and FXAA-style edge smoothing for noise reduction. • Offers advanced false-positive elimination tools, including height variance, convex hull ratio, and elongation filters. • Supports per-connected-component alpha shape extraction to prevent vegetation merging and deliver crisp building boundaries. • Optional last step: outline regularisation with DRP-Net, a learned building regulariser trained on OpenStreetMap footprints (needs PyTorch, installed on first use). • Exports ready-to-use vector footprints reprojected into Web Mercator (EPSG:3857) alongside debug layers for threshold tuning.
+about=LasBuildSeg is an automated processing pipeline and Python library designed for extracting accurate building footprints from LiDAR point cloud data (.las/.laz format). Key Features & Workflow: • Automatically calculates adaptive height and TRI (Terrain Ruggedness Index) thresholds based on coarse-scale nDHM analysis. • Utilizes CSF (Cloth Simulation Filter) for robust ground filtering and DTM generation. • Implements morphological opening and FXAA-style edge smoothing for noise reduction. • Offers advanced false-positive elimination tools, including height variance, convex hull ratio, and elongation filters. • Supports per-connected-component alpha shape extraction to prevent vegetation merging and deliver crisp building boundaries. • Optional last step: outline regularisation with DRP-Net, a learned building regulariser trained on OpenStreetMap footprints (needs PyTorch, installed on first use). • Exports ready-to-use vector footprints reprojected into Web Mercator (EPSG:3857) alongside debug layers for threshold tuning. External dependencies: NumPy, SciPy, alphashape and cloth-simulation-filter, and for DRP-Net also PyTorch (CPU build) and OpenCV. After you agree, the plugin installs them from PyPI into its own folder; it does not change the Python of QGIS.
 
-tracker=https://github.com/mertcanerdem/LasBuildSeg/issues
-repository=https://github.com/mertcanerdem/LasBuildSeg
+tracker=https://github.com/MertcanErdem/LasBuildSeg/issues
+repository=https://github.com/MertcanErdem/LasBuildSeg
 # End of mandatory metadata
 
 # Recommended items:
 
 hasProcessingProvider=no
-# Uncomment the following line and add your changelog:
-# changelog=
+changelog=0.4.0 (December 2026)
+    - IMPORTANT FIX: a point cloud with an upper-case extension (TILE.LAZ, TILE.LAS) was overwritten and deleted by all earlier versions. Please update.
+    - New optional last step: outline regularisation with DRP-Net (buildings_drpnet.geojson).
+    - Presets are now based on tests at four sites and two names have changed places: Conservative gives the fewest false positives, Aggressive misses the fewest buildings.
+    - Clearer dialog with explained options; the height-variance, convex-hull and elongation filters were removed.
+    - The coordinate system is read from the point cloud, also for compound systems.
+    - An alpha value too large for the grid is reduced instead of giving an empty layer.
+    - A run that finds no building no longer leaves the layers of the earlier run.
+    - Layers of a point cloud without a coordinate system are no longer labelled EPSG:4326.
 
 # Tags are comma separated with spaces allowed
 tags=python, lidar, pointcloud, building-extraction, las, laz, geomatics
 
-homepage=https://github.com/mertcanerdem/LasBuildSeg
+homepage=https://github.com/MertcanErdem/LasBuildSeg
 category=Plugins
 icon=icon.png
 # experimental flag
@@ -39,7 +46,7 @@ deprecated=False
 # Check the documentation for more information.
 # plugin_dependencies=
 
-Category of the plugin: Raster, Vector, Database or Web
+# Category of the plugin: Raster, Vector, Database or Web
 # category=
 
 # If the plugin can run on QGIS Server.

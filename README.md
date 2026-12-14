@@ -14,26 +14,22 @@ the outlines of the whole tile.*
 [QGIS plugin](#qgis-plugin) · [Results](#results) · [Repository layout](#repository-layout) · [Data](#data) ·
 [Requirements](#requirements) · [Full example](#full-example)
 
-> :white_check_mark: **If you use this package for scientific research, please cite the paper**
+> ✅ **If you use this package for scientific research, please cite the paper**
 > [Reproducible Extraction of Building Footprints from Airborne LiDAR Data](https://dl.acm.org/doi/10.1145/3589132.3625574).
 
 ## Quick start
 
-**In QGIS:** copy [`QGIS/las_build_seg`](QGIS/las_build_seg) into your plugin folder, choose a LAS or LAZ file and an
-output folder, and click *Run LasBuildSeg* ([details](#qgis-plugin)).
+**In QGIS:** install *LasBuildSeg* from the plugin manager, choose a LAS or LAZ file and an output folder, and click
+*Run LasBuildSeg* ([details](#qgis-plugin)).
 
 **In Python:**
 
 ```bash
-# extraction and DRP-Net
-pip install "LasBuildSeg[drpnet] @ https://github.com/MertcanErdem/LasBuildSeg/archive/refs/heads/main.zip"
-
-# extraction only
-pip install https://github.com/MertcanErdem/LasBuildSeg/archive/refs/heads/main.zip
+pip install LasBuildSeg                  # extraction
+pip install "LasBuildSeg[drpnet]"        # extraction and DRP-Net
 ```
 
-These commands install version 0.3.0 from this repository. `pip install LasBuildSeg` still installs version 0.2.1
-from PyPI, which has no DRP-Net and an older ground-filter rule.
+Python 3.9, 3.10 or 3.11 is needed.
 
 The [full example](#full-example) goes from a point cloud to scored footprints; the script
 `TestLaz/TestSingleLaz.py` runs it on the tile in this repository.
@@ -94,10 +90,10 @@ walk-through from a LAZ file to regularised footprints.
 
 ## QGIS plugin
 
-The plugin is in [`QGIS/las_build_seg`](QGIS/las_build_seg). Copy that folder into your QGIS
-plugin folder (*Settings > User Profiles > Open Active Profile Folder*, then
-`python/plugins`) and enable *LasBuildSeg* in the plugin manager. On first use it installs its
-Python packages into its own environment (*Plugins > LasBuildSeg > Install Dependencies*).
+Open *Plugins > Manage and Install Plugins*, tick *Show also experimental plugins* under *Settings*, and install
+*LasBuildSeg*. You can also copy the folder [`QGIS/las_build_seg`](QGIS/las_build_seg) into `python/plugins` of your QGIS
+profile (*Settings > User Profiles > Open Active Profile Folder*). On first use the plugin installs its Python packages
+into its own environment (*Plugins > LasBuildSeg > Install Dependencies*).
 
 > **Update if you use an earlier version.** Plugin versions before 0.4.0 overwrite and delete the input
 > point cloud when its extension is in capitals (`TILE.LAZ`, `TILE.LAS`).
@@ -111,16 +107,20 @@ Python packages into its own environment (*Plugins > LasBuildSeg > Install Depen
 | `dsm.tif`, `dtm.tif`, `ndhm.tif` | surface, terrain and normalised height model, in the coordinates of the point cloud |
 | `buildings_filtered.geojson` | footprints (EPSG:3857) with area, squareness, width, ruggedness and height spread |
 | `buildings_drpnet.geojson` | footprints regularised by DRP-Net, if ticked; `drpnet_kept_raw` = 1 where the safeguard kept the extracted outline |
+| with *Show intermediate steps*: | |
+| `step1_mask_raw.tif`, `step2_mask_morph_open.tif` | cells above the height threshold, before and after opening and smoothing |
 | `buildings_filtered_debug_candidates.geojson` | all candidates before the area, shape and ruggedness checks |
+| `buildings_S1_contour.geojson` | S1: all checks except the ruggedness (TRI) check |
+| `buildings_S2_tri_high.geojson` | S2 with a ruggedness threshold 1.5 times as high |
 
 **Options:**
 
 | Option | Default | Effect |
 |---|---|---|
-| Coordinate system (EPSG) | from the point cloud | type the code only if the file has none; without one the layers stay in the file's coordinates |
+| Coordinate system (EPSG) | from the point cloud | type the code only if the file has none; without one the layers have no coordinate system and cannot be placed on the map |
 | Grid resolution g | 1.0 CRS unit | cell size of the rasters; finer is slower and keeps more detail |
 | Reuse DSM, DTM and nDHM | off | skips the rasters of an earlier run in the same output folder |
-| Preset | Mild | sets the five options below; Conservative gives fewer false positives, Aggressive fewer missed buildings |
+| Preset | Mild | sets the five options below; Conservative gives fewer false positives, Aggressive fewer missed buildings (the other way round before version 0.4.0) |
 | Alpha-shape scale α | 0.20 | larger values keep narrow gaps open; must stay below √2/g, otherwise the plugin lowers it |
 | Opening kernel K | 3 cells | removes patches narrower than K cells |
 | Footprint area | 100 to 50 000 m² | measured in EPSG:3857, which enlarges areas away from the equator |
@@ -128,6 +128,8 @@ Python packages into its own environment (*Plugins > LasBuildSeg > Install Depen
 | Min. width | 3 m | removes thin slivers |
 | Regularise the footprints with DRP-Net | off | straight, mostly perpendicular walls; asks to install PyTorch (CPU build) and OpenCV on first use |
 | Safeguard limit κ | 1.0 cell | largest mean movement of an outline; 0 switches the safeguard off |
+| TRI aggressiveness | × 1.00 | strictness of the ruggedness check; 2 halves the threshold (fewer false positives), 0.5 doubles it (fewer missed buildings) |
+| Show intermediate steps | off | also writes and loads the intermediate results listed above |
 
 The ground-filter settings and the height and ruggedness thresholds are derived from the point cloud.
 Expected result for the tile in `TestLaz/` with the defaults: 54 buildings in about 80 s.
@@ -165,7 +167,7 @@ Precision, recall and F1 belong to the setting with the best IoU. Every run is i
 This example includes a point cloud dataset provided by GISCUP 2022. If you don't have your own data to test, you can use this [dataset](https://sigspatial2022.sigspatial.org/giscup/download.html). The script also utilizes some functions from GISCUP 2022's [eval.py](https://sigspatial2022.sigspatial.org/giscup/submit.html).
 
 
-| ID| EPSG Code | Point density(pts/m$`^2`$) | Number of buildings | Min Area(m$`^2`$) | Max Area(m$`^2`$) |
+| ID| EPSG Code | Point density(pts/m²) | Number of buildings | Min Area(m²) | Max Area(m²) |
 |---------|---------|---------|---------|---------|---------|
 | 0 | 6345| 5.69| 83| 6.61| 347.91 |
 | 4 | 6434| 5.38 | 55 | 8.58 | 340.69|
@@ -204,7 +206,7 @@ by the adaptive pipeline.
 | alphashape  | >= 1.3.1 |
 | matplotlib  | >= 3.5.0 |
 
-Optional, for DRP-Net (installed by the first command of the quick start): PyTorch >= 2.0 (the CPU build is
+Optional, for DRP-Net (`pip install "LasBuildSeg[drpnet]"`): PyTorch >= 2.0 (the CPU build is
 enough) and requests.
 
 ## Full example

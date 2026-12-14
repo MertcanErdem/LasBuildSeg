@@ -88,8 +88,8 @@ This gives 59 footprints, 3 of which keep their extracted outline, as in the pap
 walk-through from a LAZ file to a flood-model mesh is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
 
 `drpnet/osmregulirizeai.py` is the regulariser itself, the file used by the experiment
-scripts. `LasBuildSeg/osmregulirizeai.py` and `QGIS/las_build_seg/drpnet_model/` hold
-identical copies, so that the library and the plugin are self-contained.
+scripts. `LasBuildSeg/osmregulirizeai.py` is an identical copy, and `QGIS/las_build_seg/drpnet_model/`
+holds a copy without the training functions, so that the library and the plugin are self-contained.
 
 ## Reproduce the experiments
 

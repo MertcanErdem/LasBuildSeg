@@ -7,11 +7,8 @@ import torch.optim as optim
 import json
 import os
 import requests
-import urllib3
 import concurrent.futures
 import pickle
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ─────────────────────────────────────────────────────────────
 # 1. RESIDUAL CNN  (FIX: dilated first layer → RF 5→11, zero extra params)
@@ -103,7 +100,7 @@ class UltimateBuildingRegularizer:
                  f'way["building"]({bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]});'
                  f'out body;>;out skel qt;')
         try:
-            r    = requests.get(url, params={'data': query}, timeout=60, verify=False)
+            r    = requests.get(url, params={'data': query}, timeout=60)
             data = r.json()
             nodes = {n['id']: [n['lon'], n['lat']]
                      for n in data.get('elements', []) if n['type'] == 'node'}
@@ -158,7 +155,7 @@ class UltimateBuildingRegularizer:
 
         if os.path.exists(self.model_path):
             self.dlss_model.load_state_dict(
-                torch.load(self.model_path, map_location=self.device))
+                torch.load(self.model_path, map_location=self.device, weights_only=True))
             self.dlss_model.eval()
             print("DLSS model loaded from disk.")
             return

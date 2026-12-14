@@ -18,6 +18,9 @@ Added:
     Optional dependencies: pip install "LasBuildSeg[drpnet]"
   - QGIS plugin 0.4.0: optional last step "Regularise outlines with DRP-Net", which
     writes buildings_drpnet.geojson; PyTorch and OpenCV are installed on first use.
+  - QGIS plugin: the options 'Show intermediate steps' and 'TRI aggressiveness' of version 0.3.7, now in
+    the new dialog. The presets Conservative and Aggressive have changed places: Conservative gives the
+    fewest false positives.
   - admissible_alpha: checks alpha against the grid spacing (alpha >= sqrt(2)/g
     rejects every triangle); an out-of-range alpha now falls back to a safe value
     with a warning instead of writing an empty layer.
@@ -35,6 +38,13 @@ Fixed:
   - QGIS plugin: the coordinate system of files with a compound system (horizontal + height),
     such as the TestLaz tile, is now read from the point cloud; before, the layers were
     written without a coordinate system unless the EPSG code was typed in.
+  - QGIS plugin: SciPy is limited to versions below 1.18. SciPy 1.18 needs NumPy 2, which clashes with the
+    NumPy of QGIS, so a fresh installation would not have worked.
+  - QGIS plugin: the smoothing of the mask uses sigma = 0.8, the value of cv2.GaussianBlur in the library.
+  - QGIS plugin: the layers of a point cloud without a coordinate system are loaded without one; before,
+    QGIS labelled them EPSG:4326 and drew them in the wrong place.
+  - DRP-Net: the download of OpenStreetMap training data checks the certificate of the server; the plugin no
+    longer contains the training functions.
   - laz_pre_analysis: the cloth resolution rule was inverted (a finer cloth for a
     denser cloud drapes onto roofs and classifies them as ground); the class
     threshold is now derived from the point density instead of fixed at 0.1.

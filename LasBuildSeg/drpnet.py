@@ -119,7 +119,7 @@ class DRPNet:
         self.reg.device = torch.device("cpu")
         self.reg.dlss_model = self.reg.dlss_model.to("cpu")
         self.reg.dlss_model.load_state_dict(
-            torch.load(weights or DEFAULT_WEIGHTS, map_location="cpu"))
+            torch.load(weights or DEFAULT_WEIGHTS, map_location="cpu", weights_only=True))
         self.reg.dlss_model.eval()
         with open(rules or DEFAULT_RULES) as f:
             r = json.load(f)

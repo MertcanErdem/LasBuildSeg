@@ -1,4 +1,6 @@
 # Authors: Mertcan ERDEM, Berk ANBAROĞLU
+# Same regulariser as LasBuildSeg/osmregulirizeai.py, without the functions that download training data and
+# train the network: the plugin only applies the trained weights.
 import cv2
 import numpy as np
 import torch
@@ -6,12 +8,7 @@ import torch.nn as nn
 import torch.optim as optim
 import json
 import os
-import requests
-import urllib3
 import concurrent.futures
-import pickle
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ─────────────────────────────────────────────────────────────
 # 1. RESIDUAL CNN  (FIX: dilated first layer → RF 5→11, zero extra params)
@@ -39,7 +36,6 @@ class UltimateBuildingRegularizer:
     def __init__(self, dlss_points=128):
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.num_threads = os.cpu_count() or 4
-        self.cache_file  = "osm_data_cache.pkl"
         self.model_path  = "polygon_dlss.pth"
 
         print(f"Building Regularizer ready. Device: {self.device}")
@@ -94,115 +90,6 @@ class UltimateBuildingRegularizer:
         self.orientation      = "both"
         self.judge_kept_part  = True     # safeguard judges the largest valid part,
                                          # i.e. the polygon that is actually kept
-
-    # ── TRAINING ─────────────────────────────────────────────
-
-    def fetch_osm_training_data(self, bbox):
-        url   = "https://overpass-api.de/api/interpreter"
-        query = (f'[out:json][timeout:60];'
-                 f'way["building"]({bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]});'
-                 f'out body;>;out skel qt;')
-        try:
-            r    = requests.get(url, params={'data': query}, timeout=60, verify=False)
-            data = r.json()
-            nodes = {n['id']: [n['lon'], n['lat']]
-                     for n in data.get('elements', []) if n['type'] == 'node'}
-            polys = [np.array([nodes[nid] for nid in el['nodes'] if nid in nodes])
-                     for el in data.get('elements', []) if el.get('type') == 'way']
-            return [p for p in polys if len(p) > 4]
-        except Exception:
-            return []
-
-    def extract_geometry_rules(self, polys):
-        eps_vals, ortho_scores = [], []
-        for poly in polys:
-            cnt  = poly.reshape(-1, 1, 2).astype(np.float32)
-            peri = cv2.arcLength(cnt, True)
-            if peri <= 0:
-                continue
-
-            for e in np.linspace(0.005, 0.04, 10):
-                approx = cv2.approxPolyDP(cnt, e * peri, True)
-                if len(approx) <= max(4, len(poly) * 0.5):
-                    eps_vals.append(e)
-                    break
-
-            vecs   = np.roll(poly, -1, 0) - poly
-            lengths = np.linalg.norm(vecs, axis=1)
-            valid  = lengths > 0
-            if np.sum(valid) > 2:
-                v    = vecs[valid] / lengths[valid, None]
-                dots = np.sum(v * np.roll(v, -1, 0), axis=1)
-                ortho_scores.append(np.mean((dots * (dots ** 2 - 1)) ** 2))
-
-        if eps_vals:
-            self.learned_eps = max(self.eps_floor, np.median(eps_vals) * 0.7)
-        if ortho_scores:
-            v = np.median(ortho_scores)
-            self.learned_ortho_weight = max(35.0, min(100.0, 1 / (v + 1e-4)))
-            self.learned_fid_weight   = self.learned_ortho_weight * 3.5
-
-    def train_dlss(self, bboxes, epochs=40):
-        clean = []
-        if os.path.exists(self.cache_file):
-            clean = pickle.load(open(self.cache_file, 'rb'))
-        else:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=self.num_threads) as ex:
-                for r in ex.map(self.fetch_osm_training_data, bboxes):
-                    clean.extend(r)
-            if clean:
-                pickle.dump(clean, open(self.cache_file, 'wb'))
-
-        if clean:
-            self.extract_geometry_rules(clean)
-
-        if os.path.exists(self.model_path):
-            self.dlss_model.load_state_dict(
-                torch.load(self.model_path, map_location=self.device))
-            self.dlss_model.eval()
-            print("DLSS model loaded from disk.")
-            return
-
-        X, Y = [], []
-        for p in clean[:1500]:
-            r        = self.resample_polygon(p, self.dlss_points)
-            n, _, _  = self.normalize_poly(r)
-
-            for _ in range(10):
-                # FIX: richer augmentation — not just Gaussian noise
-                noisy = n.T + np.random.normal(0, 0.03, (2, 128))
-
-                # Rotation jitter ±5°
-                theta   = np.random.uniform(-np.pi / 36, np.pi / 36)
-                cos_t, sin_t = np.cos(theta), np.sin(theta)
-                R       = np.array([[cos_t, -sin_t], [sin_t, cos_t]])
-                noisy   = R @ noisy
-
-                # Scale jitter ±10%
-                scale   = np.random.uniform(0.9, 1.1)
-                noisy   = noisy * scale
-
-                X.append(noisy)
-                Y.append(n.T)    # target is always the clean canonical form
-
-        loader = torch.utils.data.DataLoader(
-            torch.utils.data.TensorDataset(
-                torch.tensor(np.array(X), dtype=torch.float32),
-                torch.tensor(np.array(Y), dtype=torch.float32),
-            ),
-            batch_size=64, shuffle=True,
-        )
-
-        opt = optim.Adam(self.dlss_model.parameters(), lr=0.005)
-        for _ in range(epochs):
-            for bx, by in loader:
-                bx, by = bx.to(self.device), by.to(self.device)
-                opt.zero_grad()
-                nn.MSELoss()(self.dlss_model(bx), by).backward()
-                opt.step()
-
-        torch.save(self.dlss_model.state_dict(), self.model_path)
-        print("DLSS model trained and saved.")
 
     # ── GEOMETRY ─────────────────────────────────────────────
 
@@ -735,38 +622,3 @@ def refit_walls(reg, raw, g):
     except Exception:
         pass
     return reg
-
-
-# ─────────────────────────────────────────────────────────────
-# ENTRY POINT
-# ─────────────────────────────────────────────────────────────
-if __name__ == "__main__":
-    import argparse
-    ap = argparse.ArgumentParser(description="Regularise building footprints with DRP-Net.")
-    ap.add_argument("input", help="GeoJSON of extracted footprints (projected CRS)")
-    ap.add_argument("output", help="GeoJSON to write")
-    ap.add_argument("--weights", default="polygon_dlss.pth",
-                    help="trained weights; trained and saved here if missing")
-    ap.add_argument("--cache", default="osm_data_cache.pkl",
-                    help="OSM polygon cache; downloaded from Overpass if missing")
-    ap.add_argument("--grid", type=float, default=None,
-                    help="raster cell size of the extraction, in CRS units "
-                         "(estimated per outline if omitted)")
-    ap.add_argument("--fidelity-cells", type=float, default=1.0,
-                    help="safeguard limit kappa in cells; <= 0 disables it")
-    a = ap.parse_args()
-
-    reg = UltimateBuildingRegularizer()
-    reg.model_path, reg.cache_file = a.weights, a.cache
-    reg.grid = a.grid
-    reg.fidelity_cells = a.fidelity_cells if a.fidelity_cells > 0 else None
-
-    zones = [
-        (39.91, 32.84, 39.93, 32.86),
-        (40.75, -73.99, 40.76, -73.98),
-        (48.85, 2.34,  48.86, 2.35),
-        (35.67, 139.75, 35.69, 139.77),
-        (51.50, -0.12,  51.52, -0.10),
-    ]
-    reg.train_dlss(zones, epochs=40)
-    reg.process_geojson(a.input, a.output)

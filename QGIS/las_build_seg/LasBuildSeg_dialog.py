@@ -314,7 +314,36 @@ class LasBuildSegDialog(QDialog):
 
         right_col.addWidget(drp_group)
 
-        # ── 5. OUTPUTS AND RUN ────────────────────────────────────────
+        # ── 5. EXTRA OPTIONS ──────────────────────────────────────────
+        extra_group = QGroupBox("Extra options")
+        extra_form = QFormLayout(extra_group)
+        self.spin_tri_aggr = QDoubleSpinBox()
+        self.spin_tri_aggr.setRange(0.25, 5.0)
+        self.spin_tri_aggr.setSingleStep(0.25)
+        self.spin_tri_aggr.setDecimals(2)
+        self.spin_tri_aggr.setValue(1.0)
+        self.spin_tri_aggr.setPrefix("× ")
+        self.spin_tri_aggr.setToolTip(
+            "Strictness of the ruggedness (TRI) check that removes tree crowns. The threshold\n"
+            "derived from the point cloud is divided by this value:\n"
+            "1 = threshold unchanged (default); 2 = twice as strict, fewer false positives;\n"
+            "0.5 = half as strict, fewer missed buildings."
+        )
+        extra_form.addRow("TRI aggressiveness:", self.spin_tri_aggr)
+        self.chk_show_steps = QCheckBox("Show intermediate steps")
+        self.chk_show_steps.setChecked(False)
+        self.chk_show_steps.setToolTip(
+            "Also writes and loads the intermediate results:\n"
+            "  step1_mask_raw.tif   cells above the height threshold\n"
+            "  step2_mask_morph_open.tif   after opening and smoothing\n"
+            "  buildings_filtered_debug_candidates.geojson   outlines before the checks\n"
+            "  buildings_S1_contour.geojson   all checks except the ruggedness check\n"
+            "  buildings_S2_tri_high.geojson   ruggedness threshold 1.5 times as high"
+        )
+        extra_form.addRow("", self.chk_show_steps)
+        right_col.addWidget(extra_group)
+
+        # ── 6. OUTPUTS AND RUN ────────────────────────────────────────
         info_label = QLabel(
             "Written to the output folder: dsm.tif, dtm.tif, ndhm.tif, "
             "buildings_filtered.geojson and, with DRP-Net, buildings_drpnet.geojson."
@@ -350,6 +379,8 @@ class LasBuildSegDialog(QDialog):
             'skip_rasters':          self.chk_skip_rasters,
             'use_drpnet':            self.chk_drpnet,
             'drpnet_kappa':          self.spin_kappa,
+            'show_steps':            self.chk_show_steps,
+            'tri_aggressiveness':    self.spin_tri_aggr,
         }
         # options of the processing code that the method does not use: fixed values
         fixed = {
