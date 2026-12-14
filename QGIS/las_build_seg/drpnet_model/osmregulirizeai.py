@@ -619,6 +619,6 @@ def refit_walls(reg, raw, g):
         pc = Polygon(C)
         if len(C) >= 4 and pc.is_valid and pc.area > 0.95 * pr.area:
             reg = C
-    except Exception:
-        pass
+    except Exception:          # e.g. a degenerate outline: keep what was reached so far
+        return reg
     return reg

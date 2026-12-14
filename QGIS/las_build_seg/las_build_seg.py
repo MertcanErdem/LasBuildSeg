@@ -26,6 +26,7 @@ import sys
 import subprocess
 import json
 import math
+import shutil
 import tempfile
 from qgis.PyQt.QtWidgets import QAction, QMessageBox, QProgressDialog
 from qgis.PyQt.QtCore import QVariant, Qt
@@ -154,11 +155,8 @@ class LasBuildSeg:
         if os.path.exists(pdal_exe): return pdal_exe
         pdal_exe = os.path.join(QgsApplication.prefixPath(), "bin", "pdal.exe")
         if os.path.exists(pdal_exe): return pdal_exe
-        try:
-            subprocess.run(["pdal", "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            return "pdal"
-        except:
-            pass
+        pdal_exe = shutil.which("pdal")          # full path of the program found on the PATH of QGIS
+        if pdal_exe: return pdal_exe
         raise Exception("PDAL executable not found.")
 
     def run_pdal_pipeline(self, pipeline_json):
@@ -183,11 +181,7 @@ class LasBuildSeg:
             startupinfo.wShowWindow = subprocess.SW_HIDE
         
         # Log the pipeline for debugging
-        try:
-            pipeline_dict = json.loads(pipeline_json)
-            QgsMessageLog.logMessage(f"PDAL Pipeline: {json.dumps(pipeline_dict, indent=2)}", "LasBuildSeg", level=Qgis.Info)
-        except:
-            pass
+        QgsMessageLog.logMessage(f"PDAL Pipeline: {pipeline_json}", "LasBuildSeg", level=Qgis.Info)
         
         process = subprocess.run(
             cmd, 
@@ -396,7 +390,8 @@ class LasBuildSeg:
                 # compound systems (horizontal + height) carry the code on their PROJCS part
                 c = s.GetAuthorityCode('PROJCS') or s.GetAuthorityCode(None)
                 if c and str(c).isdigit(): epsg = int(c)
-            except Exception: pass
+            except Exception as ex:
+                QgsMessageLog.logMessage(f'Coordinate system of the point cloud not read: {ex}', 'LasBuildSeg', level=Qgis.Warning)
         if epsg:
             self.iface.messageBar().pushMessage('LasBuildSeg',f'CRS: EPSG:{epsg}',level=Qgis.Info)
         return epsg
@@ -601,8 +596,8 @@ class LasBuildSeg:
                     geoms.append(shape)
                 elif shape.geom_type == 'MultiPolygon':
                     geoms.extend(list(shape.geoms))
-            except Exception:
-                continue  # skip bad components silently
+            except Exception as ex:      # this patch is left out, the others are kept
+                QgsMessageLog.logMessage(f'Patch without an alpha shape: {ex}', 'LasBuildSeg', level=Qgis.Warning)
 
         return geoms
 
@@ -752,8 +747,8 @@ class LasBuildSeg:
                     src = os.path.normcase(os.path.abspath(layer.source().split("|")[0]))
                     if src == path_norm:
                         to_remove.append(layer_id)
-                except Exception:
-                    pass
+                except Exception as ex:
+                    QgsMessageLog.logMessage(f'Open layer not checked: {ex}', 'LasBuildSeg', level=Qgis.Warning)
             if to_remove:
                 QgsProject.instance().removeMapLayers(to_remove)
 
@@ -1180,6 +1175,7 @@ class LasBuildSeg:
         SHOW_STEPS             = bool(self.dlg.get_param('show_steps',        False))
         TRI_AGGRESSIVENESS     = float(self.dlg.get_param('tri_aggressiveness', 1.0))
 
+        progress = None
         try:
             dsm_path  = os.path.join(out_dir, "dsm.tif")
             dtm_path  = os.path.join(out_dir, "dtm.tif")
@@ -1228,7 +1224,8 @@ class LasBuildSeg:
                         from osgeo import osr as _o; _s=_o.SpatialReference()
                         _s.ImportFromWkt(proj_wkt); _c=_s.GetAuthorityCode('PROJCS') or _s.GetAuthorityCode(None)
                         if _c and str(_c).isdigit(): EPSG_CODE=int(_c)
-                    except Exception: pass
+                    except Exception as ex:
+                        QgsMessageLog.logMessage(f'Coordinate system of dsm.tif not read: {ex}', 'LasBuildSeg', level=Qgis.Warning)
 
                 ds = gdal.Open(ndhm_path)
                 ndhm = ds.GetRasterBand(1).ReadAsArray().astype(np.float32)
@@ -1315,10 +1312,8 @@ class LasBuildSeg:
             )
 
         except Exception as e:
-            try:
+            if progress is not None:
                 progress.close()
-            except Exception:
-                pass
             self.iface.messageBar().pushMessage("Error", f"{str(e)}", level=Qgis.Critical)
             import traceback
             traceback.print_exc()

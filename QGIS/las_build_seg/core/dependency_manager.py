@@ -183,7 +183,7 @@ def check_dependencies() -> List[Tuple[str, str, str, bool, Optional[str], bool]
                 from .import_guard import verify_package_source
                 isolated, _ = verify_package_source(import_name)
             except Exception:
-                pass
+                isolated = False
 
         results.append((import_name, pip_name, min_version, installed, version, isolated))
 

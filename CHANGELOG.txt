@@ -16,7 +16,7 @@ Added:
     regularize_geojson (no GeoPandas needed), regularize_polygons and the class
     DRPNet. Command line: python -m LasBuildSeg.drpnet in.geojson out.geojson --grid 1.0
     Optional dependencies: pip install "LasBuildSeg[drpnet]"
-  - QGIS plugin 0.4.0: optional last step "Regularise outlines with DRP-Net", which
+  - QGIS plugin 0.4.1: optional last step "Regularise outlines with DRP-Net", which
     writes buildings_drpnet.geojson; PyTorch and OpenCV are installed on first use.
   - QGIS plugin: the options 'Show intermediate steps' and 'TRI aggressiveness' of version 0.3.7, now in
     the new dialog. The presets Conservative and Aggressive have changed places: Conservative gives the

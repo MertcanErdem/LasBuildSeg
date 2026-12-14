@@ -80,7 +80,7 @@ def _ensure_valid(poly):
         if isinstance(p, MultiPolygon):
             return max(p.geoms, key=lambda g: g.area)
     except Exception:
-        pass
+        return None
     return None
 
 
