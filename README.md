@@ -1,25 +1,76 @@
 # LasBuildSeg: Building Footprint Extraction from LiDAR
 
-This Python package extracts building footprints from airborne LiDAR point clouds.
+LasBuildSeg is a Python package and a QGIS plugin that extracts building footprints from airborne
+LiDAR point clouds (LAS or LAZ). The extraction needs no training data and no GPU; the
+ground-filter settings and the height and ruggedness thresholds are derived from the point cloud.
+An optional last step, **DRP-Net**, turns the traced outlines into a few straight walls.
 
-**As of v0.2.1 the workflow is adaptive:** instead of fixed thresholds, the key
-parameters are estimated from the data itself: the CSF cloth settings from point
-density and terrain slope, and the building height / TRI thresholds from a coarse
-nDHM. The classic threshold-based functions are still included and unchanged.
+<img src="https://raw.githubusercontent.com/MertcanErdem/LasBuildSeg/main/docs/images/extraction_stages.png" alt="Height model, candidate outlines, footprints after the checks, and footprints regularised by DRP-Net" width="100%">
 
-The `TestSingleLaz` script can be used to test the Intersection over Union (IoU)
-rate of point cloud data against building footprints. To run the test, navigate
-to the `TestLaz` folder and run the script.
+*Part of the example tile in `TestLaz/`, processed by the QGIS plugin with its default settings. The numbers count
+the outlines of the whole tile.*
 
-<img width="1488" height="979" alt="pipeline_diagram" src="https://github.com/user-attachments/assets/57a9356c-2f55-4af6-b8c1-e17595b5929e" />
+**Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [DRP-Net](#drp-net-a-learned-building-regulariser) ·
+[QGIS plugin](#qgis-plugin) · [Results](#results) · [Repository layout](#repository-layout) · [Data](#data) ·
+[Requirements](#requirements) · [Full example](#full-example)
 
+> :white_check_mark: **If you use this package for scientific research, please cite the paper**
+> [Reproducible Extraction of Building Footprints from Airborne LiDAR Data](https://dl.acm.org/doi/10.1145/3589132.3625574).
 
->:white_check_mark: **If you are using this package for scientific research, please cite the paper** <a href=https://dl.acm.org/doi/10.1145/3589132.3625574>`<b>Reproducible Extraction of Building Footprints from Airborne LiDAR Data</b></a>
+## Quick start
 
-## New in v0.3.0: DRP-Net, a learned building regulariser
+**In QGIS:** copy [`QGIS/las_build_seg`](QGIS/las_build_seg) into your plugin folder, choose a LAS or LAZ file and an
+output folder, and click *Run LasBuildSeg* ([details](#qgis-plugin)).
+
+**In Python:**
+
+```bash
+# extraction and DRP-Net
+pip install "LasBuildSeg[drpnet] @ https://github.com/MertcanErdem/LasBuildSeg/archive/refs/heads/main.zip"
+
+# extraction only
+pip install https://github.com/MertcanErdem/LasBuildSeg/archive/refs/heads/main.zip
+```
+
+These commands install version 0.3.0 from this repository. `pip install LasBuildSeg` still installs version 0.2.1
+from PyPI, which has no DRP-Net and an older ground-filter rule.
+
+The [full example](#full-example) goes from a point cloud to scored footprints; the script
+`TestLaz/TestSingleLaz.py` runs it on the tile in this repository.
+
+## How it works
+
+<img src="https://raw.githubusercontent.com/MertcanErdem/LasBuildSeg/main/docs/images/pipeline.png" alt="Workflow of LasBuildSeg from point cloud to regularised footprints" width="80%">
+
+*Workflow with the functions of the library. The two boxes on the right derive the settings from the data.*
+
+1. **Height model.** A surface model is made from the last returns and a terrain model from the ground points found by
+   the cloth simulation filter (CSF). Their difference is the height above ground (nDHM).
+2. **Candidate outlines.** Cells above the height threshold are cleaned by a morphological opening and smoothing, and an
+   alpha shape is drawn around each patch.
+3. **Checks.** Candidates that are too small, too narrow, too irregular or, like tree crowns, too rugged are removed.
+   S1 is the result without the ruggedness (TRI) check, S2 the result with it.
+4. **Regularisation (optional).** DRP-Net straightens the walls.
+
+### How the settings adapt
+
+<img src="https://raw.githubusercontent.com/MertcanErdem/LasBuildSeg/main/docs/images/adaptive_parameters.png" alt="Ground-filter settings derived from point density and terrain slope" width="100%">
+
+*Ground-filter settings chosen from the point density and the terrain slope. CRS units are the length units of the
+point cloud (metres or feet).*
+
+The cloth stays coarse on purpose, also for dense point clouds: a cloth finer than a building would lie on the roof,
+and the roof would be classified as ground. The other two thresholds come from a height model at a third of the resolution:
+
+| Threshold | Rule |
+|---|---|
+| Height | 0.4 × mean height of the cells higher than 2.5, at least 2.0 (CRS units) |
+| Ruggedness (TRI) | 0.75 × 85th percentile of the height gradient of those cells, at least 1.0 |
+
+## DRP-Net, a learned building regulariser
 
 Outlines traced from a height model record every oblique wall as a staircase. **DRP-Net**
-(Dilated Residual Polygon Network) is an optional last stage that turns them into a few
+(Dilated Residual Polygon Network), new in v0.3.0, is an optional last stage that turns them into a few
 straight, mostly perpendicular walls:
 
 - it is trained only on OpenStreetMap footprints, so it needs no labelled LiDAR data;
@@ -28,7 +79,6 @@ straight, mostly perpendicular walls:
   average, and keeps the extracted outline where that is not possible.
 
 ```bash
-pip install "LasBuildSeg[drpnet]"
 python -m LasBuildSeg.drpnet buildings.geojson buildings_drpnet.geojson --grid 1.0
 ```
 
@@ -51,6 +101,8 @@ Python packages into its own environment (*Plugins > LasBuildSeg > Install Depen
 
 > **Update if you use an earlier version.** Plugin versions before 0.4.0 overwrite and delete the input
 > point cloud when its extension is in capitals (`TILE.LAZ`, `TILE.LAS`).
+
+<img src="https://raw.githubusercontent.com/MertcanErdem/LasBuildSeg/main/docs/images/qgis_plugin.png" alt="Window of the QGIS plugin" width="80%">
 
 **Input:** one LAS or LAZ file. **Output folder:**
 
@@ -82,19 +134,21 @@ Expected result for the tile in `TestLaz/` with the defaults: 54 buildings in ab
 
 ## Results
 
-Mean IoU over the parameter sweep of the manuscript (35 runs of LasBuildSeg, 32 of the open-source
-baseline of Song and Jung, 2024, per site; every run is in
-[`DRPNet/results/parameter_sweep.csv`](DRPNet/results/parameter_sweep.csv)):
+IoU between the extracted and the reference footprints at four test sites. LasBuildSeg was run with 35 settings per
+site (seven values of α and five of K):
 
-| Site | LasBuildSeg | Baseline | Best run, LasBuildSeg / baseline |
-|---|---|---|---|
-| Hicks Dome tile, USA | **0.756** ± 0.110 | 0.435 ± 0.126 | **0.841** / 0.564 |
-| City of London, UK | **0.518** ± 0.117 | 0.294 ± 0.080 | **0.645** / 0.428 |
-| Bussy-Saint-Georges, France | **0.884** ± 0.032 | 0.826 ± 0.078 | **0.910** / 0.895 |
-| Purdue campus, USA | **0.636** ± 0.041 | 0.512 ± 0.147 | 0.671 / **0.694** |
+<img src="https://raw.githubusercontent.com/MertcanErdem/LasBuildSeg/main/docs/images/results_iou.png" alt="IoU of 35 parameter settings at each of four test sites" width="85%">
 
-The results of DRP-Net against ten other regularisers are in [`DRPNet/README.md`](DRPNet/README.md).
-The Hicks Dome tile is named after its USGS survey; it lies near Red Bud, Illinois.
+| Site | Mean IoU ± SD | Best IoU | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| Hicks Dome tile, USA | 0.756 ± 0.110 | 0.841 | 0.983 | 0.853 | 0.914 |
+| City of London, UK | 0.518 ± 0.117 | 0.645 | 0.844 | 0.732 | 0.784 |
+| Bussy-Saint-Georges, France | 0.884 ± 0.032 | 0.910 | 0.962 | 0.944 | 0.953 |
+| Purdue campus, USA | 0.636 ± 0.041 | 0.671 | 0.845 | 0.765 | 0.803 |
+
+Precision, recall and F1 belong to the setting with the best IoU. Every run is in
+[`DRPNet/results/parameter_sweep.csv`](DRPNet/results/parameter_sweep.csv); the scores of DRP-Net are in
+[`DRPNet/README.md`](DRPNet/README.md). The Hicks Dome tile is named after its USGS survey; it lies near Red Bud, Illinois.
 
 ## Repository layout
 
@@ -103,6 +157,7 @@ The Hicks Dome tile is named after its USGS survey; it lies near Red Bud, Illino
 | `LasBuildSeg/` | The Python library: extraction (`LasBuildSeg.py`) and DRP-Net (`drpnet.py`, `osmregulirizeai.py`, `weights/`) |
 | `QGIS/las_build_seg/` | The QGIS plugin, with DRP-Net in `drpnet_model/` |
 | `TestLaz/` | Example tile (Hicks Dome), its reference footprints and a test script |
+| `docs/images/` | Pictures of this page |
 | `examples/` | Scene-adaptive extraction script and a plugin parity test |
 | `DRPNet/` | Everything behind the experiments of the paper: scripts, results, example footprints of the four test sites, tutorial. Start with [`DRPNet/README.md`](DRPNet/README.md) |
 
@@ -128,28 +183,9 @@ This example includes a point cloud dataset provided by GISCUP 2022. If you don'
 | 18| 6495 | 4.54| 52| 12.12| 326.00 |
 | 19 | 6495| 5.14 | 70 | 10.20 | 617.73 |
 
-## How the parameters adapt
-
-The pipeline reads two characteristics of each tile and maps them onto the CSF
-ground-filter settings, then reads a coarse nDHM to set the height and TRI
-thresholds. No manual tuning per tile is required.
-
-<img width="1847" height="734" alt="adaptive_parameters" src="https://github.com/user-attachments/assets/d8c8abbe-eef6-465a-9a77-e0ab98cbdba6" />
-
-
-## What the extraction does
-
-Raw height thresholds are noisy. A morphological opening plus edge-aware
-smoothing removes speckle, and an alpha shape wraps the remaining height pixels
-into clean building footprints, which are then refined by the contour filters
-(S1 without TRI, S2 with the adaptive TRI).
-
-<img width="1907" height="741" alt="mask_stages" src="https://github.com/user-attachments/assets/92295d47-9698-47c1-a04c-d0175b7a55c6" />
-
-
 ## Requirements
 
-`pip install LasBuildSeg` installs everything below, including the packages used
+The install commands of the [quick start](#quick-start) install everything below, including the packages used
 by the adaptive pipeline.
 
 | Library  | Version |
@@ -168,19 +204,16 @@ by the adaptive pipeline.
 | alphashape  | >= 1.3.1 |
 | matplotlib  | >= 3.5.0 |
 
-Optional, for DRP-Net (`pip install "LasBuildSeg[drpnet]"`): PyTorch >= 2.0 (the CPU build is
+Optional, for DRP-Net (installed by the first command of the quick start): PyTorch >= 2.0 (the CPU build is
 enough) and requests.
 
-## Usage
+## Full example
 
 In our `TestLaz` folder we use the .laz file with the ID of 11 which is located in the USA.
 
 You should have GeoPandas installed. If your `PROJ_LIB` environment variable points to an older version of PROJ, unset it. You can override its location by setting `PROJ_LIB` to the directory containing `proj.db`; find the directory you are using with `pyproj.datadir.get_data_dir()` and then point `PROJ_LIB` at e.g. `C:\Users\<Yourusername>\anaconda3\lib\site-packages\pyproj\proj_dir\share\proj`. You can also fix it temporarily by adding `pyproj.datadir.set_data_dir(...)` in the script. If you don't want to do any of that, just run the script in a fresh environment.
 
-1. Install the LasBuildSeg library (this pulls all dependencies):
-```bash
-pip install LasBuildSeg
-```
+1. Install the LasBuildSeg library as shown in the [quick start](#quick-start) (this pulls all dependencies).
 
 2. Clone the `TestLaz` folder or copy the code below into your own script, with your `.laz` and ground-truth `.geojson` in the same folder.
 ```python
@@ -303,6 +336,10 @@ print("S2 Contour Detection with TRI IoU is ", round(tri_IOU, 2))
 3. Run the `TestSingleLaz.py` script and read your results. The IoU is computed as the intersection over the union of the predicted and ground-truth footprints:
 
 <img width="1035" height="647" alt="iou_explainer" src="https://github.com/user-attachments/assets/acd257e7-09c3-445f-a970-c0b958b2a014" />
+
+## Authors
+
+Mertcan ERDEM and Berk ANBAROĞLU
 
 ## Third-party code
 

@@ -54,42 +54,6 @@ evaluated once at the test sites; see `experiments/drpnet_variants.py`, `drpnet_
 \* At Bussy-Saint-Georges the 45 orientation errors fall into two groups (22 below 3°, 23 above
 6°, among them the outlines kept by the safeguard); the median lies between them and is unstable.
 
-Against EVO-build (Song and Han, 2026; re-implemented here, no code was released), medians
-over matched polygons, DRP-Net vs EVO-build:
-
-| Site | Scene IoU | PoLiS (m) | Orientation error | N-ratio |
-|---|---|---|---|---|
-| Hicks Dome | 0.840 vs 0.692 | 0.39 vs 0.94 | 0.6° vs 4.3° | 1.00 vs 0.58 |
-| City of London* | – | 3.22 vs 3.54 | 2.5° vs 8.0° | 1.00 vs 1.00 |
-| Bussy-Saint-Georges | 0.910 vs 0.906 | 1.57 vs 1.55 | 6.5° vs 4.6° | 1.00 vs 0.67 |
-| Purdue campus | 0.650 vs 0.639 | 1.38 vs 1.54 | 2.0° vs 7.3° | 1.00 vs 0.75 |
-
-\* random sample of 400 of 3934 polygons (`results/england/evo_sample.json`, seed 0), both
-methods scored on the same polygons.
-
-Two cautions about this comparison:
-
-- **The decimation threshold.** EVO-build removes vertices while the energy change of a removal
-  stays below 1.5 "relative to the normalized total energy"; the paper does not give the
-  normalisation. The table uses the reading selected on the OSM proxy task (division by the
-  perimeter), which reduces every Hicks Dome outline to four vertices.
-  `experiments/evo_decimation_trace.py` scores other stopping rules from the recorded removal
-  sequences: 147 at Hicks Dome, and 20 at Bussy-Saint-Georges (all polygons), Purdue campus and
-  City of London (random samples of 100 polygons, `results/<site>/evo_trace/sample.json`;
-  matched-building medians only). The tables are `results/<site>/evo_decimation_sensitivity.csv`.
-  - At Hicks Dome the four readings tested at the threshold 1.5 keep 4, 6, 16 or 209 vertices
-    per building (scene IoU 0.685 to 0.835); at the other sites the reading matters less (Bussy
-    scene IoU 0.884 to 0.910).
-  - Under every rule the median orientation error of EVO-build stays above DRP-Net's at Hicks
-    Dome and on the Purdue and London samples: at least 2.2°, 4.9° and 6.0° against 0.6°, 1.8°
-    and 4.5°. At Bussy it stays below DRP-Net's unstable median (at least 4.0° against 6.5°).
-  - No rule that leaves a similar number of vertices (median N-ratio 0.8 to 1.25) gives
-    EVO-build a better median building IoU or PoLiS than DRP-Net at any site.
-  - When EVO-build keeps many vertices (median N-ratio of 2 or more) it stays close to the raw
-    outline; its PoLiS is then lower than DRP-Net's on the London sample.
-- **Run time.** Our Python implementation is much slower than DRP-Net. Song and Han report no
-  run times, so this says nothing about an optimised implementation of their method.
-
 ## Install
 
 ```bash
