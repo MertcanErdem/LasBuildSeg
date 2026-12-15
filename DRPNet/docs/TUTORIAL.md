@@ -85,7 +85,7 @@ be passed to any unstructured shallow-water solver that accepts buildings as hol
 ## 5. What to check
 
 - **Merged buildings.** Neighbours closer than the probing disk 1/α merge during extraction.
-  A lower α or a finer grid separates them.
+  A higher α (a smaller disk) or a finer grid separates them.
 - **Tree crowns touching roofs.** These may survive ruggedness screening, which works per
   outline.
 - **Nearly touching buildings after regularisation.** Merge them (step 4.2) before meshing,
