@@ -240,7 +240,6 @@ class LasBuildSegDialog(QDialog):
         area_row.addWidget(self.spin_min_size, stretch=1)
         area_row.addWidget(QLabel("to"))
         area_row.addWidget(self.spin_max_size, stretch=1)
-        core_form.addRow("Footprint area:", area_row)
 
         shape_row = QHBoxLayout()
         self.spin_squareness = QDoubleSpinBox()
@@ -264,7 +263,6 @@ class LasBuildSegDialog(QDialog):
         shape_row.addWidget(self.spin_squareness, stretch=1)
         shape_row.addWidget(QLabel("Min. width:"))
         shape_row.addWidget(self.spin_width, stretch=1)
-        core_form.addRow("Min. squareness:", shape_row)
 
         auto_label = QLabel(
             "The ground-filter settings and the height and ruggedness thresholds "
@@ -318,6 +316,8 @@ class LasBuildSegDialog(QDialog):
         # ── 5. EXTRA OPTIONS ──────────────────────────────────────────
         extra_group = QGroupBox("Extra options")
         extra_form = QFormLayout(extra_group)
+        extra_form.addRow("Footprint area:", area_row)
+        extra_form.addRow("Min. squareness:", shape_row)
         self.spin_tri_aggr = QDoubleSpinBox()
         self.spin_tri_aggr.setRange(0.25, 5.0)
         self.spin_tri_aggr.setSingleStep(0.25)

@@ -21,6 +21,7 @@ repository=https://github.com/MertcanErdem/LasBuildSeg
 hasProcessingProvider=no
 changelog=0.4.2 (December 2026)
     - The tooltip of the alpha-shape scale now says what alpha does in the plugin: one alpha shape is drawn per patch, so a small alpha gives smoother outlines but does not join separate buildings.
+    - Footprint area, minimum squareness and minimum width moved to Extra options; Footprint extraction now holds alpha and K.
     0.4.1 (December 2026)
     - IMPORTANT FIX: a point cloud with an upper-case extension (TILE.LAZ, TILE.LAS) was overwritten and deleted by all earlier versions. Please update.
     - New optional last step: outline regularisation with DRP-Net (buildings_drpnet.geojson).
