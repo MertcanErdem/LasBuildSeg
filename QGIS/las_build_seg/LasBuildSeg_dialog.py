@@ -205,8 +205,9 @@ class LasBuildSegDialog(QDialog):
         self.spin_alpha.setDecimals(2)
         self.spin_alpha.setToolTip(
             "Alpha-shape scale (1 / radius of the probing disk, in inverse CRS units).\n"
-            "Larger values follow the cells more tightly and keep narrow gaps between\n"
-            "buildings; smaller values merge neighbours. No triangle is kept above\n"
+            "Larger values follow the cells more tightly (corners, notches, courtyards);\n"
+            "smaller values give smoother outlines. One alpha shape is drawn per patch,\n"
+            "so alpha does not join separate buildings. No triangle is kept above\n"
             "sqrt(2)/g. Presets: 0.10 to 0.40."
         )
         core_form.addRow("Alpha-shape scale α:", self.spin_alpha)

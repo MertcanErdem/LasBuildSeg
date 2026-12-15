@@ -1,6 +1,15 @@
 Change log
 ==========
 
+QGIS plugin 0.4.2 (15/12/2026)
+------------------------------
+
+Changed:
+  - Tooltip of the alpha-shape scale: the plugin draws one alpha shape per patch, so a small
+    alpha gives smoother outlines but does not join separate buildings (that happens only in
+    the library, which draws one alpha shape for all cells). README.md and
+    DRPNet/docs/TUTORIAL.md say the same.
+
 0.3.0 (14/12/2026)
 -------------------
 

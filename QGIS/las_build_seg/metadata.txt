@@ -6,7 +6,7 @@
 name=LasBuildSeg
 qgisMinimumVersion=3.4
 description=An automated building footprint extraction pipeline and Python library from LiDAR point clouds.
-version=0.4.1
+version=0.4.2
 author=Mertcan Erdem-Berk Anbaroğlu
 email=merterdemcan@hotmail.com
 
@@ -19,7 +19,9 @@ repository=https://github.com/MertcanErdem/LasBuildSeg
 # Recommended items:
 
 hasProcessingProvider=no
-changelog=0.4.1 (December 2026)
+changelog=0.4.2 (December 2026)
+    - The tooltip of the alpha-shape scale now says what alpha does in the plugin: one alpha shape is drawn per patch, so a small alpha gives smoother outlines but does not join separate buildings.
+    0.4.1 (December 2026)
     - IMPORTANT FIX: a point cloud with an upper-case extension (TILE.LAZ, TILE.LAS) was overwritten and deleted by all earlier versions. Please update.
     - New optional last step: outline regularisation with DRP-Net (buildings_drpnet.geojson).
     - Presets are now based on tests at four sites and two names have changed places: Conservative gives the fewest false positives, Aggressive misses the fewest buildings.

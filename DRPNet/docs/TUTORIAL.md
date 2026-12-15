@@ -84,8 +84,10 @@ be passed to any unstructured shallow-water solver that accepts buildings as hol
 
 ## 5. What to check
 
-- **Merged buildings.** Neighbours closer than the probing disk 1/α merge during extraction.
-  A higher α (a smaller disk) or a finer grid separates them.
+- **Merged buildings.** In the plugin, which draws one alpha shape per patch, buildings merge only
+  where their cells touch in the height mask; a larger opening kernel K or a finer grid separates
+  them. The library draws one alpha shape for all cells, so there neighbours also merge across gaps
+  narrower than about 2/α (the diameter of the probing disk); a higher α separates them.
 - **Tree crowns touching roofs.** These may survive ruggedness screening, which works per
   outline.
 - **Nearly touching buildings after regularisation.** Merge them (step 4.2) before meshing,

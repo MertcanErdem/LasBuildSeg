@@ -121,7 +121,7 @@ into its own environment (*Plugins > LasBuildSeg > Install Dependencies*).
 | Grid resolution g | 1.0 CRS unit | cell size of the rasters; finer is slower and keeps more detail |
 | Reuse DSM, DTM and nDHM | off | skips the rasters of an earlier run in the same output folder |
 | Preset | Mild | sets the five options below; Conservative gives fewer false positives, Aggressive fewer missed buildings (the other way round before version 0.4.0) |
-| Alpha-shape scale α | 0.20 | larger values keep narrow gaps open; must stay below √2/g, otherwise the plugin lowers it |
+| Alpha-shape scale α | 0.20 | how closely each outline follows its cells: larger values keep corners, notches and courtyards, smaller values give smoother outlines; one alpha shape is drawn per patch, so α does not join separate buildings; must stay below √2/g, otherwise the plugin lowers it |
 | Opening kernel K | 3 cells | removes patches narrower than K cells |
 | Footprint area | 100 to 50 000 m² | measured in EPSG:3857, which enlarges areas away from the equator |
 | Min. squareness | 0.30 | area divided by the area of the bounding box |
