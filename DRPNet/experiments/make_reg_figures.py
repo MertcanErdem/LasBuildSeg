@@ -27,6 +27,7 @@ import torch
 import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "drpnet"))
 from run_regularization_benchmark import DRPNet
 
 SITES = ["hicksdome", "england", "france", "purdue"]
@@ -183,10 +184,10 @@ def drp_stages(drp, pts, g):
     return st, o
 
 
-def fig_stages(drp, results, out):
-    g = gpd.read_file(os.path.join(results, "hicksdome", "polygons.gpkg"), layer="Raw_input")
-    ref = gpd.read_file(os.path.join(results, "hicksdome", "polygons.gpkg"), layer="reference")
-    pp = pd.read_csv(os.path.join(results, "hicksdome", "per_polygon.csv"))
+def fig_stages(drp, results, out, site="purdue", pick=1334):
+    g = gpd.read_file(os.path.join(results, site, "polygons.gpkg"), layer="Raw_input")
+    ref = gpd.read_file(os.path.join(results, site, "polygons.gpkg"), layer="reference")
+    pp = pd.read_csv(os.path.join(results, site, "per_polygon.csv"))
     raw = pp[pp.method == "Raw input"].set_index("pred_idx")
     # a staircased building that DRP-Net regularises without losing accuracy
     drpm = pp[pp.method == "DRP-Net"].set_index("pred_idx")
@@ -195,9 +196,11 @@ def fig_stages(drp, results, out):
     # the most oblique such building whose stages, as mirrored here (first attempt of the
     # safeguard), end exactly at what DRP-Net returns for it, so the figure shows the method
     from shapely.geometry import Polygon as _P
-    grid = GRID_M["hicksdome"]
+    grid = GRID_M[site]
     drp.grid = grid
-    for idx in [int(i) for i in cand.index] or [int(raw.n_verts.idxmax())]:
+    # pick: Purdue campus building 1334, where optimisation, axis snapping and the wall re-fit
+    # each move the outline (pick_stages_building.py)
+    for idx in ([pick] if pick is not None else []) + [int(i) for i in cand.index] or [int(raw.n_verts.idxmax())]:
         poly = g[g.src == idx].geometry.iloc[0]
         pts = np.asarray(poly.exterior.coords)[:-1]
         st, o = drp_stages(drp, pts, grid)

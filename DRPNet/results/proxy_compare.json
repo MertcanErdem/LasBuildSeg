@@ -9,10 +9,10 @@
    "n_verts": 46.0
   },
   "original settings": {
-   "iou": 0.9533237397581755,
-   "polis_m": 0.23484502892632855,
-   "hd_m": 0.49011103423558394,
-   "orient": 1.2323719400100184,
+   "iou": 0.9776090473111381,
+   "polis_m": 0.1553740759801753,
+   "hd_m": 0.4867603168409384,
+   "orient": 0.9948680454388479,
    "n_verts": 5.0,
    "consolidate_corners": false,
    "fidelity_cells": null,
@@ -21,10 +21,10 @@
    "fallbacks": 0
   },
   "corner consolidation": {
-   "iou": 0.9576486299655864,
-   "polis_m": 0.20278897719968356,
-   "hd_m": 0.4041020495987012,
-   "orient": 0.9664901217917361,
+   "iou": 0.9899081103456038,
+   "polis_m": 0.050513832420573064,
+   "hd_m": 0.10516871070613404,
+   "orient": 0.19700852934842888,
    "n_verts": 4.0,
    "fidelity_cells": null,
    "orientation": "edges",
@@ -32,20 +32,20 @@
    "fallbacks": 0
   },
   "safeguard, before fixes": {
-   "iou": 0.9576486299655864,
-   "polis_m": 0.20278897719968356,
-   "hd_m": 0.4041020495987012,
-   "orient": 0.9664901217917361,
+   "iou": 0.9899081103456038,
+   "polis_m": 0.050513832420573064,
+   "hd_m": 0.10516871070613404,
+   "orient": 0.19700852934842888,
    "n_verts": 4.0,
    "orientation": "edges",
    "judge_kept_part": false,
    "fallbacks": 0
   },
   "safeguard, with fixes": {
-   "iou": 0.9593736650206091,
-   "polis_m": 0.1819013014307933,
-   "hd_m": 0.36541256315483067,
-   "orient": 0.5835233045873345,
+   "iou": 0.9899081103456038,
+   "polis_m": 0.050303707521078614,
+   "hd_m": 0.10519469159070509,
+   "orient": 0.19619241365183215,
    "n_verts": 4.0,
    "fallbacks": 0
   }
@@ -60,11 +60,11 @@
    "n_verts": 74.0
   },
   "original settings": {
-   "iou": 0.8030450398689553,
-   "polis_m": 0.9732047806299615,
-   "hd_m": 2.43652804885734,
-   "orient": 8.408062124965458,
-   "n_verts": 12.0,
+   "iou": 0.8513912013336336,
+   "polis_m": 0.7908506630729384,
+   "hd_m": 2.071704630702471,
+   "orient": 10.352865683976312,
+   "n_verts": 13.0,
    "consolidate_corners": false,
    "fidelity_cells": null,
    "orientation": "edges",
@@ -72,10 +72,10 @@
    "fallbacks": 0
   },
   "corner consolidation": {
-   "iou": 0.8893205304572238,
-   "polis_m": 0.5945812106145899,
-   "hd_m": 1.4548624513509782,
-   "orient": 4.351281133776745,
+   "iou": 0.9317406814149687,
+   "polis_m": 0.35521261291249145,
+   "hd_m": 1.3372172578813726,
+   "orient": 2.107070522778389,
    "n_verts": 6.0,
    "fidelity_cells": null,
    "orientation": "edges",
@@ -83,21 +83,21 @@
    "fallbacks": 0
   },
   "safeguard, before fixes": {
-   "iou": 0.8893205304572238,
-   "polis_m": 0.5945812106145899,
-   "hd_m": 1.4548624513509782,
-   "orient": 4.351281133776745,
+   "iou": 0.9317406814149687,
+   "polis_m": 0.35521261291249145,
+   "hd_m": 1.3372172578813726,
+   "orient": 2.107070522778389,
    "n_verts": 6.0,
    "orientation": "edges",
    "judge_kept_part": false,
    "fallbacks": 0
   },
   "safeguard, with fixes": {
-   "iou": 0.9195764873386172,
-   "polis_m": 0.39187501367947086,
-   "hd_m": 1.3343339423840794,
-   "orient": 1.8146463215999407,
-   "n_verts": 5.0,
+   "iou": 0.9366718918546086,
+   "polis_m": 0.3173155530623235,
+   "hd_m": 1.3050118857627635,
+   "orient": 1.633017146588313,
+   "n_verts": 6.0,
    "fallbacks": 0
   }
  }

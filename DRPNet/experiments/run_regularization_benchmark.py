@@ -41,6 +41,7 @@ from shapely.geometry import Polygon, MultiPolygon
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "drpnet"))
 import evaluate_regularization as ev
 from rescore_mta import Reference, mta as max_tangent_angle_error
 from osmregulirizeai import UltimateBuildingRegularizer, refit_walls

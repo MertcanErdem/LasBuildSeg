@@ -69,7 +69,7 @@ Outlines traced from a height model record every oblique wall as a staircase. **
 (Dilated Residual Polygon Network), new in v0.3.0, is an optional last stage that turns them into a few
 straight, mostly perpendicular walls:
 
-- it is trained only on OpenStreetMap footprints, so it needs no labelled LiDAR data;
+- it is trained only on OpenStreetMap footprints from ten cities, so it needs no labelled LiDAR data;
 - it has 418 parameters and runs on a CPU (about 0.2-0.5 s per building);
 - a fidelity safeguard keeps each outline within one grid cell of the extracted boundary on
   average, and keeps the extracted outline where that is not possible.

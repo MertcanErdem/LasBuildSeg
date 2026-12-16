@@ -41,8 +41,8 @@ from shapely.ops import unary_union
 
 # data folders: set LBS_BENCHMARK (and LBS_GEOCUP) to where the benchmark data are
 B = os.environ.get("LBS_BENCHMARK", "benchmark")
-SITES = {   # LAZ, EPSG, horizontal unit, cell size in metres (as in the sweep)
-    "hicksdome": (os.path.join(B, "raw_las", "USGS_LPC_IL_HicksDome_FluorsparDistrict_2019_D19_2339_5650.laz"), 6457, "feet", 1),
+SITES = {   # LAZ, EPSG, unit ("meter" = native units, "feet" = converted to metres), cell size (as in the sweep)
+    "hicksdome": (os.path.join(B, "raw_las", "USGS_LPC_IL_HicksDome_FluorsparDistrict_2019_D19_2339_5650.laz"), 6457, "meter", 1),   # native ftUS: 1 ftUS cells, HT in ftUS, as LasBuildSeg
     "england": (os.path.join(B, "raw_las", "TQ3580_P_12151_20201212_20201212.laz"), 27700, "meter", 2),
     "france": (os.path.join(B, "raw_las", "LHD_FXX_0679_6859_PTS_O_LAMB93_IGN69.laz"), 2154, "meter", 1),
     "purdue": (os.path.join(os.environ.get("LBS_GEOCUP", "geocupdata"), "LAS_Purdue.las"), 2968, "feet", 1),

@@ -23,6 +23,7 @@ import torch.nn as nn
 import torch.optim as optim
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "drpnet"))
 from osmregulirizeai import PolygonDLSS, UltimateBuildingRegularizer
 
 N_TRAIN, N_VAL, N_AUG, N_PTS = 1500, 300, 10, 128

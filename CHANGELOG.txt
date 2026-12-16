@@ -1,6 +1,24 @@
 Change log
 ==========
 
+0.3.1 and QGIS plugin 0.4.2 (16/12/2026)
+----------------------------------------
+
+Changed:
+  - DRP-Net weights retrained on OpenStreetMap outlines from ten cities on six continents
+    (150 each) instead of Kuala Lumpur only; Kuala Lumpur is held out for validation
+    (validation MSE 1.82e-3, unchanged input 2.83e-3). Same network, same settings.
+    New weights in LasBuildSeg/weights, DRPNet/weights and the plugin.
+  - DRPNet/results updated for the new weights; Hicks Dome baseline of the parameter sweep
+    run in native US survey feet, as LasBuildSeg (rerun_baseline_hicksdome.py).
+  - New experiment scripts: train_drpnet_multicity.py, bench_parallel.py (benchmark on several
+    processes), rerun_baseline_hicksdome.py, evo_rules_vs_drpnet.py, london_polis_split.py,
+    paper_numbers_reg.py, pick_stages_building.py, make_fig_training.py.
+
+Fixed:
+  - Experiment scripts could not import drpnet/osmregulirizeai.py (No module named
+    'osmregulirizeai'); they now add ../drpnet to the search path.
+
 QGIS plugin 0.4.2 (15/12/2026)
 ------------------------------
 

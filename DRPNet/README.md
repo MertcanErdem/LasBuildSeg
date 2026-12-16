@@ -13,8 +13,9 @@ Geosciences manuscript (Erdem and Anbaroğlu, submitted).
 
 1. **Network.** Each outline is resampled to 128 vertices. A 418-parameter residual 1-D CNN
    (two circular convolutions, dilation 4 then 1) predicts a correction for each vertex. It
-   was trained only on OpenStreetMap footprints (Kuala Lumpur), perturbed with noise,
-   rotation and scaling.
+   was trained only on OpenStreetMap footprints, 150 from each of ten cities on six continents
+   (Los Angeles, São Paulo, Dublin, Vienna, Warsaw, Johannesburg, Cairo, Riyadh, Tokyo, Sydney),
+   perturbed with noise, rotation and scaling; 300 outlines from Kuala Lumpur are held out for validation.
 2. **Simplification.** Spikes are pruned and Douglas–Peucker simplification is applied
    (tolerance ε = 1 % of the perimeter, but at most one raster cell g).
 3. **Alignment.** The outline is rotated to its dominant direction. Two estimates are
@@ -46,12 +47,12 @@ evaluated once at the test sites; see `experiments/drpnet_variants.py`, `drpnet_
 
 | Site | Scene IoU raw → DRP-Net | C-IoU | Median vertices | Orientation error |
 |---|---|---|---|---|
-| Hicks Dome, USA | 0.841 → 0.840 | 0.76 | 65 → 6 | 7.8° → 0.6° |
-| City of London, UK | 0.603 → 0.594 | 0.47 | 40 → 6 | 17.9° → 2.4° |
-| Bussy-Saint-Georges, FR | 0.910 → 0.910 | 0.43 | 138 → 8 | 32.4° → 6.5°* |
-| Purdue campus, USA | 0.650 → 0.650 | 0.53 | 30 → 6 | 1.2° → 2.0° |
+| Hicks Dome, USA | 0.841 → 0.840 | 0.76 | 65 → 6 | 7.8° → 0.7° |
+| City of London, UK | 0.603 → 0.593 | 0.47 | 40 → 6 | 17.9° → 2.3° |
+| Bussy-Saint-Georges, FR | 0.910 → 0.909 | 0.43 | 138 → 6 | 32.4° → 2.4°* |
+| Purdue campus, USA | 0.650 → 0.650 | 0.53 | 30 → 6 | 1.2° → 2.2° |
 
-\* At Bussy-Saint-Georges the 45 orientation errors fall into two groups (22 below 3°, 23 above
+\* At Bussy-Saint-Georges the 45 orientation errors fall into two groups (23 below 3°, 22 above
 6°, among them the outlines kept by the safeguard); the median lies between them and is unstable.
 
 ## Install
@@ -95,7 +96,7 @@ holds a copy without the training functions, so that the library and the plugin 
 
 ```bash
 cd experiments
-python train_drpnet.py --cache osm_data_cache.pkl --out ../results
+python train_drpnet_multicity.py --cache osm_data_cache.pkl --index ../results/multicity_idx.json --rules ../weights/drpnet_training.json --out ../results
 python tune_regulariser_proxy.py export --cache osm_data_cache.pkl --out ../results
 python tune_regulariser_proxy.py compare --out ../results --weights ../weights/drpnet_weights.pth --rules ../weights/drpnet_training.json
 python run_regularization_benchmark.py --site hicksdome --grid 0.3048 --pred extracted_buildings.geojson --gt hicksdome_gt.geojson --weights ../weights/drpnet_weights.pth --rules ../weights/drpnet_training.json --out ../results
@@ -127,8 +128,11 @@ manuscript does not report.
 F1-score. `make_parameter_sweep_figures.py` prints the table, the confidence intervals and the tests,
 and draws the two sweep figures; it needs no other data.
 
-- `train_drpnet.py`: seeded training with a held-out validation set. It reads the 454 MB OSM
-  cache, which is not included; NumPy ≥ 2 is required to unpickle it.
+- `train_drpnet_multicity.py`: seeded training of the published weights on 1500 OSM outlines,
+  150 from each of ten cities (`results/multicity_idx.json`), validated on 300 held-out Kuala
+  Lumpur outlines (log: `results/train_log.txt`). `train_drpnet.py` is the earlier version,
+  trained on Kuala Lumpur only. Both read the 454 MB OSM cache, which is not included;
+  NumPy ≥ 2 is required to unpickle it.
 - `tune_regulariser_proxy.py`: the OSM-only proxy task used to choose settings without
   test data.
 - `run_regularization_benchmark.py`: DRP-Net, seven of the eight reference regularisers (from
@@ -156,9 +160,10 @@ and draws the two sweep figures; it needs no other data.
 - `network_ablation.py`: what the trained network adds. The complete method, safeguard
   included, is run with the trained weights and with the network replaced by the identity
   (the outline is only resampled to 128 vertices). Without the trained weights the typical
-  outline keeps 8 to 10 vertices instead of 6 at three sites, and the building IoU is lower
-  for 60 to 66 % of the buildings at three sites; at Bussy-Saint-Georges there is no
-  difference, and the orientation error moves in both directions
+  outline keeps 7 to 10 vertices instead of 6, and the building IoU is lower for 57 to 61 %
+  of the buildings in the City of London and at Purdue campus; at Hicks Dome and
+  Bussy-Saint-Georges the building IoU does not differ significantly, and at
+  Bussy-Saint-Georges the PoLiS is worse with the network
   (`results/network_ablation.csv`, `results/network_ablation_paired.csv`). It reads
   `all_methods.gpkg` and `matches.csv` of each site.
 - `flood_experiment.py`, `flood_run_all.py`, `flood_figure.py`: a storm simulated with ANUGA

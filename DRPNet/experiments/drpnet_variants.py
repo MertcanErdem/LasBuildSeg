@@ -29,6 +29,7 @@ import torch
 import torch.optim as optim
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "drpnet"))
 import evaluate_regularization as ev
 from osmregulirizeai import UltimateBuildingRegularizer
 from run_regularization_benchmark import DRPNet
