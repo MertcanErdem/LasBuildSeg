@@ -212,8 +212,9 @@ and draws the two sweep figures; it needs no other data.
 Grid sizes used in the paper: Hicks Dome 0.3048 m, City of London 2.0 m,
 Bussy-Saint-Georges 1.0 m, Purdue 0.9144 m.
 
-`extraction/activeparams_adaptiveparams.py` is the LasBuildSeg extraction run with
-scene-adaptive CSF, height and TRI thresholds. Set the input paths at the top of the file.
+`extraction/activeparams_adaptiveparams.py` (the same file as
+`examples/activeparams_adaptiveparams.py`) is the LasBuildSeg extraction run with
+scene-adaptive CSF, height and TRI thresholds. Set LBS_BENCHMARK and LBS_GEOCUP to the data folders.
 
 ## Data
 

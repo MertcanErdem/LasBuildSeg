@@ -1,6 +1,18 @@
 Change log
 ==========
 
+QGIS plugin 0.4.3 and repository fixes (17/12/2026)
+----------------------------------------------------
+
+Fixed:
+  - Plugin: patches of the height mask are 8-connected, as in the paper (were 4-connected).
+  - DRPNet/extraction/activeparams_adaptiveparams.py was an old copy with the earlier cloth
+    rule (finer cloth for denser clouds); it is now the corrected script, the same file as
+    examples/activeparams_adaptiveparams.py. Its comments cite the equations of the paper.
+  - osmregulirizeai.py run as a script: it now loads the published weights and training
+    record (drpnet_training.json) instead of training a new network on five OpenStreetMap
+    boxes when no weights file was found. On PyPI this change comes with the next release.
+
 0.3.1 and QGIS plugin 0.4.2 (16/12/2026)
 ----------------------------------------
 

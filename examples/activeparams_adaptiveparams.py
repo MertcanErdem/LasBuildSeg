@@ -2,7 +2,7 @@
 """
 LasBuildSeg - adaptive building-footprint extraction, site-agnostic.
 
-Implements Algorithms 1-5 of the paper. The user supplies a point cloud and, at most,
+Implements the workflow of the paper (Algorithm 1). The user supplies a point cloud and, at most,
 the two exposed controls (alpha and the opening kernel K); everything else -- CRS units,
 grid resolution, CSF cloth parameters, height and ruggedness thresholds -- is derived
 from the scene. Run any site without editing this file:
@@ -15,8 +15,9 @@ Three defects in the previous revision are fixed here.
 
 1. UNIT BLINDNESS.  PreAnalysis compared point density and set the cloth resolution in
    whatever unit the CRS happened to use, so identical code meant "2 metres" at
-   Bussy-Saint-Georges and "2 US survey feet" (0.61 m) at Hicks Dome and Purdue. All
-   decisions are now taken in ground metres and converted back to native units once.
+   Bussy-Saint-Georges and "2 US survey feet" (0.61 m) at Hicks Dome and Purdue. Density
+   and lengths are now reported in ground metres as well; the break points themselves stay
+   in native units (see the note by the constants), which is what the paper uses (Eq. (8)).
 
 2. alpha WAS UNCHECKED AGAINST THE GRID.  alpha has units of 1/length, and on a grid of
    spacing g the smallest Delaunay triangles have circumradius g/sqrt(2). A triangle
@@ -28,7 +29,7 @@ Three defects in the previous revision are fixed here.
    an out-of-range alpha raises a warning and is clamped to a safe value instead of
    yielding an empty layer.
 
-3. ONE GLOBAL ALPHA SHAPE.  Algorithm 5 specifies one alpha shape per connected
+3. ONE GLOBAL ALPHA SHAPE.  Eq. (13) of the paper specifies one alpha shape per connected
    component; the previous revision triangulated every mask pixel at once. Doing it per
    component is what the algorithm says, and it also removes the memory ceiling that
    terminated the alpha = 1.00 runs on the dense-urban tile: peak cost is now set by the
@@ -63,7 +64,7 @@ from scipy.ndimage import binary_opening, maximum_filter, label
 warnings.filterwarnings("ignore")
 
 # ----------------------------------------------------------------------------------
-# Site registry. Grid resolution g is an input to Algorithm 1, not a derived quantity,
+# Site registry. Grid resolution g is an input of Algorithm 1, not a derived quantity,
 # so each site carries the value its published result was produced at; everything else
 # below is derived at run time. Adding a site here (or using --laz/--epsg) is all that
 # is needed -- no CSF parameter ever has to be edited by hand.
@@ -90,8 +91,9 @@ SITES = {
         laz=os.path.join(GEO, "LAS_Purdue.las"),
         gt=os.path.join(GEO, "songreference.geojson"), epsg=2968,   # OpenStreetMap
         resolution=3.0, alpha=0.2, kernel=3,
-        # Fixed height threshold of one earlier run. Delete this line to derive the threshold
-        # from the scene, as in the manuscript (about 7.42 ftUS).
+        # Height threshold of the earlier run whose outlines are scored for Purdue campus in
+        # Table 3 of the paper. Delete this line to derive it from the scene with Eq. (9)
+        # (about 7.42 ftUS).
         height_threshold=10.3),
     "england": dict(
         name="City of London (TQ3580), UK",
@@ -101,7 +103,7 @@ SITES = {
 }
 
 # ----------------------------------------------------------------------------------
-# Algorithm 2/4/5 constants -- the "distributed defaults" of Section 3.2.
+# Constants of Eqs. (8)-(10) and (14) -- the "distributed defaults" of Section 3.2.
 #
 # IMPORTANT: these are expressed in the cloud's NATIVE CRS units, not in metres. That
 # is a deliberate choice, not an oversight: the published results were produced by a
@@ -123,10 +125,10 @@ CLOTH_1, CLOTH_2, CLOTH_3 = 2.0, 2.0, 3.5   # cloth resolution, native units
 DMAX_1, DMAX_2, DMAX_3 = 0.5, 0.1, 0.5      # CSF class threshold, native units
 SLOPE_1, SLOPE_2 = 0.30, 0.10       # slope break points (dimensionless)
 RIG_1, RIG_2, RIG_3 = 1, 2, 3       # rigidness levels
-# Algorithm 4 constants, native units
+# Threshold constants of Eqs. (9) and (10), native units
 H_GROUND, K_H, H_FLOOR = 2.5, 0.4, 2.0
 K_TAU, TAU_FLOOR, Q_PCT = 0.75, 1.0, 85
-# Algorithm 5 gate limits
+# Gate limits of Eq. (14)
 A_MIN, A_MAX = 35.0, 5.0e6          # bounding-box area, EPSG:3857 m^2
 SQUARENESS = 0.3                    # w/h of the minimum-area box, w >= h
 W_MIN_PX, H_MIN_PX = 3, 3           # minimum box side, pixels
@@ -187,7 +189,7 @@ def metres_per_unit(epsg):
 
 
 # ----------------------------------------------------------------------------------
-# Algorithm 2 - PreAnalysis
+# PreAnalysis - Eqs. (5)-(8)
 # ----------------------------------------------------------------------------------
 def pre_analysis(laz_path, epsg, resolution, overrides=None):
     """
@@ -203,9 +205,9 @@ def pre_analysis(laz_path, epsg, resolution, overrides=None):
         dx_u = h.maxs[0] - h.mins[0]
         dy_u = h.maxs[1] - h.mins[1]
     area_m2 = (dx_u * m_per_u) * (dy_u * m_per_u)
-    density = n / area_m2                                    # Eq. (3), returns / m^2
+    density = n / area_m2                                    # Eq. (5), returns / m^2
 
-    # Slope from a plane fitted to a bounded random sample (Algorithm 2 line 2).
+    # Slope from a plane fitted to a bounded random sample (Eq. (6)).
     import laspy as _lp
     las = _lp.read(laz_path)
     step = max(1, n // 500_000)
@@ -215,7 +217,7 @@ def pre_analysis(laz_path, epsg, resolution, overrides=None):
     del las
     A = np.column_stack((x, y, np.ones(len(x))))
     c, *_ = np.linalg.lstsq(A, z, rcond=None)
-    slope = math.hypot(c[0], c[1])                           # Eqs. (4), (5) - dimensionless
+    slope = math.hypot(c[0], c[1])                           # Eqs. (6), (7) - dimensionless
     del A, x, y, z
 
     # density in native units^2, to match the constants above
@@ -261,7 +263,7 @@ def pre_analysis(laz_path, epsg, resolution, overrides=None):
 
 def resolve_alpha(alpha, cfg):
     """
-    Algorithm 5 needs alpha < sqrt(2)/g or every triangle is rejected and the run
+    Eq. (13) needs alpha < sqrt(2)/g or every triangle is rejected and the run
     returns an empty layer. Warn and clamp rather than emitting nothing.
     """
     a_max = cfg["alpha_max"]
@@ -362,7 +364,7 @@ def build_dsm(pts_npy, epsg, res, out_tif, out_3857):
 
 
 def build_ndhm(pts_npy, cfg, dsm_tif, wd):
-    """Algorithm 3 -> nDHM. Cached per CSF setting."""
+    """Eqs. (1)-(4): nDHM. Cached per CSF setting."""
     import CSF
     import LasBuildSeg as Lasb
     key = f"cr{cfg['cloth_resolution']:.4g}_rg{cfg['rigidness']}_ct{cfg['class_threshold']:.4g}"
@@ -434,10 +436,10 @@ def build_ndhm(pts_npy, cfg, dsm_tif, wd):
 
 
 # ----------------------------------------------------------------------------------
-# Algorithm 4 - AdaptiveThresholds
+# Thresholds - Eqs. (9), (10)
 # ----------------------------------------------------------------------------------
 def adaptive_thresholds(ndhm_tif, m_per_unit, downscale=3):
-    """Algorithm 4. Constants are in native units -- see the note by the constants."""
+    """Eqs. (9), (10). Constants are in native units -- see the note by the constants."""
     with rasterio.open(ndhm_tif) as s:
         nh, nw = max(1, s.height // downscale), max(1, s.width // downscale)
         Hd = s.read(out_shape=(s.count, nh, nw), resampling=Resampling.average)[0]
@@ -513,18 +515,18 @@ def alpha_shape(coords, alpha):
 
 
 # ----------------------------------------------------------------------------------
-# Algorithm 5 - ExtractFootprints
+# ExtractFootprints - Eqs. (11)-(15)
 # ----------------------------------------------------------------------------------
 def extract_footprints(ndhm_tif, dsm3857, cfg, alpha, kernel, hT, tau, wd, epsg,
                        per_component=True):
     """
-    Algorithm 5. per_component=True builds one alpha shape per connected component, as
-    line 2 of the algorithm specifies; this is also what keeps the cost bounded by the
+    Eqs. (11)-(15). per_component=True builds one alpha shape per connected component, as
+    Eq. (13) specifies; this is also what keeps the cost bounded by the
     largest building group instead of the whole tile, so the alpha = 1.00 runs that
     exhausted memory on the dense-urban site now complete.
 
     per_component=False triangulates every mask cell at once. That is what produced the
-    published Table 4, and it differs slightly because a single triangulation can bridge
+    sweep of Table 3 of the paper, and it differs slightly because a single triangulation can bridge
     components that lie closer together than 2/alpha, which the per-component form cannot.
     Use it to reproduce the paper exactly; use the default for new data.
     """
@@ -570,7 +572,7 @@ def extract_footprints(ndhm_tif, dsm3857, cfg, alpha, kernel, hT, tau, wd, epsg,
         g = alpha_shape(pts, alpha)
         if g is not None and not g.is_empty:
             parts.append(g)
-        log(f"    whole-tile alpha shape over {biggest:,} cells (paper Table 4 variant)")
+        log(f"    whole-tile alpha shape over {biggest:,} cells (paper Table 3 variant)")
     del lab
     if not parts:
         log("[!] no alpha shape survived; alpha is probably too large for this grid")
@@ -607,13 +609,11 @@ def extract_footprints(ndhm_tif, dsm3857, cfg, alpha, kernel, hT, tau, wd, epsg,
 
 def _gate(mask, dem, transform, cfg, hT, tau):
     """
-    Algorithm 5 lines 8-12, matching LasBuildSeg.filter_contours exactly so the published
-    numbers reproduce. Two details differ from the pseudocode as printed in the paper and
-    are kept as the code has them, because the code is what produced Table 4:
-      * the size gate uses the area of the MINIMUM-AREA BOX (w*h), not the planar area
-        of the contour that line 10 specifies;
-      * squareness is w/h with w >= h (so it is >= 1), tested against sigma = 0.3, rather
-        than h/w >= sigma. As written in the paper the test would be far stricter.
+    Eqs. (14), (15), matching LasBuildSeg.filter_contours:
+      * the size gate uses the area of the MINIMUM-AREA BOX (w*h), as Eq. (14) states;
+      * squareness is w/h with w >= h (so it is >= 1) tested against 0.3, so it always
+        passes; the paper therefore lists no squareness gate.
+    Only the outer contour of each candidate is kept, so courtyards are filled.
     """
     import cv2
     px = abs(transform[0])
@@ -632,7 +632,7 @@ def _gate(mask, dem, transform, cfg, hT, tau):
         cv2.drawContours(m1, [cnt], -1, 1, -1)
         if (squareness >= SQUARENESS and A_MIN <= size <= A_MAX
                 and w >= W_MIN_PX and h >= H_MIN_PX
-                and float(np.mean(tri[m1 == 1])) <= tau):       # Eq. (7)
+                and float(np.mean(tri[m1 == 1])) <= tau):       # Eqs. (14), (15)
             cv2.drawContours(out, [cnt], -1, 255, -1)
     return out
 
@@ -725,8 +725,8 @@ def main():
     ap.add_argument("--kernel", type=int)
     ap.add_argument("--outdir")
     ap.add_argument("--whole-tile", action="store_true",
-                    help="one alpha shape over the whole mask (reproduces the paper's "
-                         "Table 4) instead of one per connected component (Algorithm 5)")
+                    help="one alpha shape over the whole mask (the sweep of the paper's "
+                         "Table 3) instead of one per connected component (Eq. (13))")
     a = ap.parse_args()
     if not a.site and not a.laz:
         ap.error("give a site id or --laz/--epsg")

@@ -564,7 +564,7 @@ class LasBuildSeg:
         import alphashape
         from scipy.ndimage import label
 
-        labeled, num_features = label(mask)
+        labeled, num_features = label(mask, structure=np.ones((3, 3), dtype=int))  # 8-connected
         geoms = []
 
         self.iface.messageBar().pushMessage(

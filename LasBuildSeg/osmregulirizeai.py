@@ -586,7 +586,9 @@ class UltimateBuildingRegularizer:
             if len(pts) <= 3:
                 return False
 
-            final_pts, _ = self.regularize_with_fidelity(pts, getattr(self, "grid", None))
+            o = pts.mean(0)   # local frame: float32 keeps sub-metre detail on large coordinates
+            final_pts, _ = self.regularize_with_fidelity(pts - o, getattr(self, "grid", None))
+            final_pts = np.asarray(final_pts, dtype=float) + o
 
             # Validate: reject collapsed or non-finite outputs
             if len(final_pts) < 4:
@@ -742,10 +744,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Regularise building footprints with DRP-Net.")
     ap.add_argument("input", help="GeoJSON of extracted footprints (projected CRS)")
     ap.add_argument("output", help="GeoJSON to write")
-    ap.add_argument("--weights", default="polygon_dlss.pth",
-                    help="trained weights; trained and saved here if missing")
-    ap.add_argument("--cache", default="osm_data_cache.pkl",
-                    help="OSM polygon cache; downloaded from Overpass if missing")
+    here = os.path.dirname(os.path.abspath(__file__))
+    ap.add_argument("--weights", default=os.path.join(here, "weights", "drpnet_weights.pth")
+                    if os.path.isdir(os.path.join(here, "weights"))
+                    else os.path.join(here, "..", "weights", "drpnet_weights.pth"),
+                    help="trained weights (default: the published weights of the paper)")
+    ap.add_argument("--rules", default=None,
+                    help="training record with the tolerance and loss weights "
+                         "(default: drpnet_training.json next to the weights)")
     ap.add_argument("--grid", type=float, default=None,
                     help="raster cell size of the extraction, in CRS units "
                          "(estimated per outline if omitted)")
@@ -753,17 +759,21 @@ if __name__ == "__main__":
                     help="safeguard limit kappa in cells; <= 0 disables it")
     a = ap.parse_args()
 
+    import json
+    if not os.path.exists(a.weights):
+        raise SystemExit(f"weights not found: {a.weights}\n"
+                         "Train them with DRPNet/experiments/train_drpnet_multicity.py "
+                         "(ten cities, as in the paper).")
+    rules = a.rules or os.path.join(os.path.dirname(a.weights), "drpnet_training.json")
     reg = UltimateBuildingRegularizer()
-    reg.model_path, reg.cache_file = a.weights, a.cache
+    reg.dlss_model.load_state_dict(
+        torch.load(a.weights, map_location=reg.device, weights_only=True))
+    reg.dlss_model.eval()
+    with open(rules) as f:
+        r = json.load(f)
+    reg.learned_eps = max(r["learned_eps"], reg.eps_floor)
+    reg.learned_ortho_weight = r["learned_ortho_weight"]
+    reg.learned_fid_weight = r["learned_fid_weight"]
     reg.grid = a.grid
     reg.fidelity_cells = a.fidelity_cells if a.fidelity_cells > 0 else None
-
-    zones = [
-        (39.91, 32.84, 39.93, 32.86),
-        (40.75, -73.99, 40.76, -73.98),
-        (48.85, 2.34,  48.86, 2.35),
-        (35.67, 139.75, 35.69, 139.77),
-        (51.50, -0.12,  51.52, -0.10),
-    ]
-    reg.train_dlss(zones, epochs=40)
     reg.process_geojson(a.input, a.output)
