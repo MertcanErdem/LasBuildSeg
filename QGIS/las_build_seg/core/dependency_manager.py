@@ -272,8 +272,6 @@ def _run_pip_install(pip_name: str, version: str = None, target_dir: str = None)
 
     try:
         env = os.environ.copy()
-        env.pop("PYTHONHOME", None)   # QGIS points these at its own Python
-        env.pop("PYTHONPATH", None)
         env["PYTHONIOENCODING"] = "utf-8"
 
         if sys.platform == "win32":
