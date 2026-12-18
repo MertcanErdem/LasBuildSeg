@@ -138,9 +138,14 @@ def create_venv(venv_dir: str = None, progress_callback: Optional[Callable[[int,
 
     cmd = [system_python, "-m", "venv", venv_dir]
 
+    # A folder left by a failed attempt (python.exe but no pip) would be reused; start clean.
+    if os.path.exists(venv_dir):
+        remove_venv(venv_dir)
+
     try:
-        env = os.environ.copy()
-        env["PYTHONIOENCODING"] = "utf-8"
+        # Without PYTHONHOME/PYTHONPATH: QGIS sets them to its own Python, and the downloaded
+        # Python would then load the standard library of QGIS, so ensurepip fails.
+        env = _get_clean_env_for_venv()
 
         if sys.platform == "win32":
             startupinfo = subprocess.STARTUPINFO()
@@ -170,9 +175,11 @@ def create_venv(venv_dir: str = None, progress_callback: Optional[Callable[[int,
                 progress_callback(20, "Virtual environment created")
             return True, "Virtual environment created"
         else:
-            error_msg = result.stderr or result.stdout or f"Return code {result.returncode}"
+            error_msg = (result.stderr or result.stdout or f"Return code {result.returncode}").strip()
             _log(f"Failed to create venv: {error_msg}", Qgis.Critical)
-            return False, f"Failed to create venv: {error_msg[:200]}"
+            remove_venv(venv_dir)
+            # the cause is at the end of the message, after the command line
+            return False, f"Failed to create venv: ...{error_msg[-300:]}"
 
     except subprocess.TimeoutExpired:
         _log("Virtual environment creation timed out", Qgis.Critical)
@@ -225,8 +232,7 @@ def install_dependencies(
         ]
 
         try:
-            env = os.environ.copy()
-            env["PYTHONIOENCODING"] = "utf-8"
+            env = _get_clean_env_for_venv()
 
             if sys.platform == "win32":
                 startupinfo = subprocess.STARTUPINFO()
@@ -448,8 +454,8 @@ def create_venv_and_install(
         if progress_callback:
             progress_callback(10, "Python standalone ready")
 
-    # Step 2: Create virtual environment if needed
-    if venv_exists():
+    # Step 2: Create virtual environment if needed (a venv without pip is from a failed attempt)
+    if venv_exists() and os.path.exists(get_venv_pip_path()):
         _log("Virtual environment already exists", Qgis.Info)
         if progress_callback:
             progress_callback(15, "Virtual environment ready")

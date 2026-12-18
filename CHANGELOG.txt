@@ -1,6 +1,17 @@
 Change log
 ==========
 
+QGIS plugin 0.4.4 (18/12/2026)
+------------------------------
+
+Fixed:
+  - Install Dependencies failed on Windows ("Failed to create venv ... ensurepip"): QGIS sets
+    PYTHONHOME and PYTHONPATH to its own Python, so the downloaded Python loaded the standard library
+    of QGIS. The installer now removes both, as the Python check already did.
+  - After a failed attempt, a second click reused the half-made environment and stopped with
+    "WinError 2" (pip missing); such an environment is now removed and rebuilt.
+  - The error message shows the end of the error, where the cause is, not only the command.
+
 QGIS plugin 0.4.3 and repository fixes (17/12/2026)
 ----------------------------------------------------
 
